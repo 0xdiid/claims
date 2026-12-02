@@ -1,0 +1,50 @@
+{
+  "root": "deploy",
+  "claims": {
+    "deploy": {
+      "claim": "Deploys can be rolled back in minutes",
+      "basis": "The runbook's rollback section.",
+      "children": [
+        "one-click",
+        "migrations",
+        "alert"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "8caf72d86925"
+      }
+    },
+    "one-click": {
+      "claim": "Any deploy can be rolled back from the dashboard",
+      "grade": "asserted",
+      "enforcedBy": "review",
+      "verified": {
+        "by": "lee",
+        "date": "2026-10-01"
+      }
+    },
+    "migrations": {
+      "claim": "Every migration has a down step",
+      "grade": "proven",
+      "enforcedBy": "lint",
+      "evidence": [
+        {
+          "repo": "acme/infra",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "scripts/lint-migrations.ts",
+          "line": 11,
+          "label": "fails without down()"
+        }
+      ]
+    },
+    "alert": {
+      "claim": "A failed deploy pages on-call within a minute",
+      "grade": "proven",
+      "enforcedBy": "probe",
+      "probe": {
+        "run": "exit 0"
+      }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "root": "payouts",
+  "claims": {
+    "payouts": {
+      "claim": "Payouts reach the right people on time",
+      "basis": "The payout lifecycle: schedule, compute, send, confirm.",
+      "children": [
+        "amounts",
+        "schedule",
+        "retry",
+        "notify",
+        "fx"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "5ce8aad748c1"
+      }
+    },
+    "amounts": {
+      "claim": "Each recipient gets exactly their share, rounded down, with the remainder kept",
+      "grade": "proven",
+      "enforcedBy": "formal",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "contracts/Payout.sol",
+          "line": 88,
+          "label": "certora rule: shares sum to total"
+        }
+      ]
+    },
+    "schedule": {
+      "claim": "A scheduled payout runs within five minutes of its time",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/scheduler/scheduler.int.test.ts",
+          "line": 41,
+          "label": "runs a due payout end to end"
+        }
+      ]
+    },
+    "retry": {
+      "claim": "A failed transfer is retried three times before the payout is marked failed",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/payouts/retry.test.ts",
+          "line": 17,
+          "label": "asserts three retries"
+        }
+      ],
+      "bugs": [
+        {
+          "note": "Retries reuse the same nonce, so retries two and three always revert",
+          "by": "jane",
+          "date": "2026-11-28",
+          "ticket": "ACME-430"
+        }
+      ]
+    },
+    "notify": {
+      "claim": "Recipients get an email when a payout lands",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/notify/payout.ts",
+          "line": 23,
+          "label": "sends on confirm"
+        }
+      ],
+      "note": "Read once; no test sends the email."
+    },
+    "fx": {
+      "claim": "Payouts in a second currency use the rate at send time",
+      "grade": "partial",
+      "enforcedBy": "review",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/payouts/fx.ts",
+          "line": 54,
+          "label": "fetches the rate"
+        }
+      ],
+      "note": "Holds for USD and EUR; GBP uses a cached daily rate.",
+      "verified": {
+        "by": "sam",
+        "date": "2026-11-12"
+      }
+    }
+  }
+}

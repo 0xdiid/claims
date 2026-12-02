@@ -1,0 +1,56 @@
+{
+  "root": "exports",
+  "claims": {
+    "exports": {
+      "claim": "Teams can export all of their data",
+      "basis": "The two products customers compare us with export every table as CSV and on a schedule.",
+      "children": [
+        "csv",
+        "scheduled",
+        "large"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "f255cd903b0b"
+      }
+    },
+    "csv": {
+      "claim": "Every table can be downloaded as CSV",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/export/csv.test.ts",
+          "line": 42,
+          "label": "asserts a CSV per table"
+        }
+      ]
+    },
+    "scheduled": {
+      "claim": "Exports can run on a schedule",
+      "grade": "asserted",
+      "enforcedBy": "review",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/export/cron.ts",
+          "line": 12,
+          "label": "cron entry"
+        }
+      ],
+      "verified": {
+        "by": "sam",
+        "date": "2026-11-02"
+      }
+    },
+    "large": {
+      "claim": "Exports finish for tables of any size",
+      "grade": "gap",
+      "note": "Tables over 100,000 rows time out. No ticket."
+    }
+  }
+}

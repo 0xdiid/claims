@@ -1,0 +1,31 @@
+{
+  "root": "mission",
+  "claims": {
+    "mission": {
+      "claim": "Acme lets any team move money safely and see where every dollar went",
+      "basis": "The three places we make promises: the product we sell, the code we publish, and the systems that ship both.",
+      "children": [
+        "features",
+        "open-source",
+        "internal"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "c0dcbf914d36"
+      }
+    },
+    "features": {
+      "claim": "Every feature we sell does what we say it does",
+      "ref": "features.json"
+    },
+    "open-source": {
+      "claim": "The code we publish is safe to build on",
+      "ref": "open-source.json"
+    },
+    "internal": {
+      "claim": "Our internal systems ship changes safely",
+      "ref": "internal.json"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "root": "internal",
+  "claims": {
+    "internal": {
+      "claim": "Our internal systems ship changes safely",
+      "basis": "The systems every change passes through.",
+      "children": [
+        "deploy",
+        "components"
+      ]
+    },
+    "deploy": {
+      "claim": "Deploys can be rolled back in minutes",
+      "ref": "internal/deploy.json"
+    },
+    "components": {
+      "claim": "The component library is accessible",
+      "ref": "internal/components.json"
+    }
+  }
+}

@@ -27,10 +27,18 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 RANK = ["gap", "open", "asserted", "partial", "proven"]
 LEAF_GRADES = {"proven", "partial", "asserted", "gap"}
-ENFORCERS = {"test", "lint", "type", "probe", "agent", "review", "comment"}
-MECHANICAL = {"test", "lint", "type", "probe"}
+ENFORCERS = {"unit", "integration", "formal", "test", "lint", "type", "probe", "agent", "review", "comment"}
+MECHANICAL = {"unit", "integration", "formal", "test", "lint", "type", "probe"}
+# How strong the check behind a leaf is, weakest first. 'test' predates the unit/integration split and counts as unit.
+STRENGTHS = ("planned", "agent", "human", "integration", "unit")
+STRENGTH_OF = {
+    "comment": "agent", "agent": "agent", "review": "human", "integration": "integration", "probe": "integration",
+    "unit": "unit", "test": "unit", "lint": "unit", "type": "unit", "formal": "unit",
+}
 # Whether we make the claim. Only 'shipped' counts toward its parent unless --include adds more.
 STATUSES = ("shipped", "planned", "proposed", "cut")
+# A task is drafted by an agent; only a person files it, and its ticket's state is synced back.
+TASK_STATES = ("draft", "filed", "started", "done", "canceled")
 PROBE_TIMEOUT = 300
 KINDS = ("children", "grade", "ref")
 MAX_CHILDREN = 7
@@ -136,6 +144,32 @@ def validate(tree, where):
             problems.append(f"{at}: missing 'claim'")
         if node.get("status", "shipped") not in STATUSES:
             problems.append(f"{at}: status '{node['status']}' is not one of {list(STATUSES)}")
+        for i, bug in enumerate(node.get("bugs", []), 1):
+            if not all(bug.get(f) for f in ("note", "by", "date")):
+                problems.append(f"{at}: bug {i} needs 'note', 'by', and 'date'")
+        for i, task in enumerate(node.get("tasks", []), 1):
+            if not all(isinstance(task.get(f), str) and task[f].strip() for f in ("title", "doneWhen", "by", "date")):
+                problems.append(f"{at}: task {i} needs 'title', 'doneWhen', 'by', and 'date'")
+            if task.get("state") not in TASK_STATES:
+                problems.append(f"{at}: task {i} state must be one of {list(TASK_STATES)}")
+            elif (task["state"] == "draft") == bool(task.get("ticket")):
+                problems.append(f"{at}: task {i} has a ticket exactly when it is not a draft")
+        if node.get("tasks") and "ref" in node:
+            problems.append(f"{at}: a ref cannot carry tasks; put them on the node it points at")
+        for i, link in enumerate(node.get("context", []), 1):
+            if not (str(link.get("url", "")).startswith("https://") and isinstance(link.get("label"), str) and link["label"].strip()):
+                problems.append(f"{at}: context {i} needs an https 'url' and a 'label'")
+        if node.get("context") and "ref" in node:
+            problems.append(f"{at}: a ref cannot carry context; put it on the node it points at")
+        if node.get("bugs") and "ref" in node:
+            problems.append(f"{at}: a ref cannot carry bugs; put them on the node it points at")
+        verified = node.get("verified")
+        if verified is not None and not (isinstance(verified, dict) and verified.get("by") and verified.get("date")):
+            problems.append(f"{at}: 'verified' needs 'by' and 'date'")
+        if verified is not None and "grade" not in node:
+            problems.append(f"{at}: only a graded leaf can be 'verified'")
+        if "ticket" in node and not (isinstance(node["ticket"], str) and node["ticket"].strip()):
+            problems.append(f"{at}: 'ticket' must be a link or id")
         kinds = [k for k in KINDS if k in node]
         if len(kinds) > 1:
             problems.append(f"{at}: has {' and '.join(kinds)}; a node is one kind")
@@ -156,7 +190,7 @@ def validate(tree, where):
             if grade != "gap" and by not in ENFORCERS:
                 problems.append(f"{at}: 'enforcedBy' must be one of {sorted(ENFORCERS)}")
             if grade == "proven" and by not in MECHANICAL:
-                problems.append(f"{at}: proven needs enforcedBy test, lint, type, or probe, not '{by}'")
+                problems.append(f"{at}: proven needs enforcedBy unit, integration, formal, lint, type, or probe, not '{by}'")
             probe = node.get("probe")
             runs = isinstance(probe, dict) and isinstance(probe.get("run"), str) and probe["run"].strip()
             if (by == "probe" or probe is not None) and not runs:
@@ -172,6 +206,8 @@ def validate(tree, where):
                     problems.append(f"{at}: 'liveFrom' must be a YYYY-MM-DD date")
         for field in ("evidence", "source"):
             for link in node.get(field, []):
+                if "url" in link and not str(link["url"]).startswith("https://"):
+                    problems.append(f"{at}: {field} url must start with https://")
                 # A source may be a web page, such as another company's docs; evidence is always code.
                 if field == "source" and str(link.get("url", "")).startswith("https://"):
                     continue
@@ -281,6 +317,8 @@ def check(path, counted=("shipped",), failed=()):
             g = "gap"
         else:
             g = node["grade"] if node.get("grade") in LEAF_GRADES else "open"
+        if node.get("bugs"):
+            g = "gap"
         grades[key] = g
         return g
 
@@ -302,13 +340,16 @@ def qualifiers(p, cid, grades, trees, counted, failed):
     """(kind, text) pairs under a node: 'except' for what we claim and cannot prove, else the status of a child we do not count."""
     claims = trees[p]["claims"]
     node = claims[cid]
+    bugs = [("except", f"{node['claim']} (bug: {bug['note']})") for bug in node.get("bugs", [])]
+    if bugs and "children" not in node:
+        return bugs
     if "children" not in node:
         if grades[(p, cid)] == "proven":
             return []
         why = f"live from {node['liveFrom']}" if pending(node) else "probe failed" if (p, cid) in failed else grades[(p, cid)]
         return [("except", f"{node['claim']} ({why})")]
     state = review_state(claims, cid)
-    out = [] if state == "reviewed" else [("except", f"{node['claim']} (definition {state})")]
+    out = bugs + ([] if state == "reviewed" else [("except", f"{node['claim']} (definition {state})")])
     for k in node["children"]:
         status = status_of(p, k, trees)
         if status in counted:
@@ -349,21 +390,34 @@ def run_probes(trees):
     return failed, fixed
 
 
-def stale(path, trees, rev, checkouts):
-    """Nodes whose pinned evidence or source files differ at rev. Returns (lines, whether any are stale)."""
+_DIFFS = {}
+
+
+def changed_files(checkout, sha, rev, head):
+    """Files that differ between sha and head (rev resolved), or None when git cannot compare them. Cached per commit pair."""
+    key = (str(checkout), sha, head)
+    if key not in _DIFFS:
+        # The sha comes from the tree file, so it must never be read as an option such as --output.
+        out = git(checkout, "diff", "--name-only", "--end-of-options", sha, head or rev) if head else None
+        _DIFFS[key] = set(out.stdout.splitlines()) if out and out.returncode == 0 else None
+    return _DIFFS[key]
+
+
+def stale_links(path, trees, rev, checkouts):
+    """Compare every pinned link with rev. Returns ({(file, id): [why]}, fresh count, repos with no checkout, untracked leaves)."""
     repos = {}
     for checkout in checkouts or [repo_root(path)]:
         url = git(checkout, "remote", "get-url", "origin").stdout.strip().removesuffix(".git")
         if url:
             repos["/".join(url.replace(":", "/").split("/")[-2:]).lower()] = checkout
-    changed, fresh, unknown, untracked = [], 0, set(), []
+    heads = {c: git(c, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{rev}^{{commit}}").stdout.strip() for c in repos.values()}
+    changed, fresh, unknown, untracked = {}, 0, set(), []
     for p, tree in trees.items():
         for cid, node in (tree or {}).get("claims", {}).items():
-            name = cid if p == path else f"{p.name}#{cid}"
             links = [l for field in ("evidence", "source") for l in node.get(field, []) if "repo" in l]
             if not links:
                 if node.get("grade") in LEAF_GRADES - {"gap"} and "probe" not in node:
-                    untracked.append(name)
+                    untracked.append((p, cid))
                 continue
             hits = []
             for link in links:
@@ -371,21 +425,28 @@ def stale(path, trees, rev, checkouts):
                 if checkout is None:
                     unknown.add(link["repo"])
                     continue
+                files = changed_files(checkout, link["sha"], rev, heads[checkout])
                 # ponytail: any change to the file counts, which over-reports on busy files. Compare the pinned line's hunk if that gets noisy.
-                code = git(checkout, "diff", "--quiet", link["sha"], rev, "--", link["path"]).returncode
-                if code == 1:
-                    hits.append(f"{link['path']} changed since {link['sha'][:7]}")
-                elif code:
+                if files is None:
                     hits.append(f"{link['path']}: cannot compare {link['sha'][:7]} with {rev}")
+                elif link["path"] in files:
+                    hits.append(f"{link['path']} changed since {link['sha'][:7]}")
             if hits:
-                changed += [f"  {name}: {hit}" for hit in dict.fromkeys(hits)]
+                changed[(p, cid)] = list(dict.fromkeys(hits))
             elif not any(link["repo"] in unknown for link in links):
                 fresh += 1
-    lines = ["Stale, regrade and pin again:"] + changed if changed else []
+    return changed, fresh, unknown, untracked
+
+
+def stale(path, trees, rev, checkouts):
+    """Nodes whose pinned evidence or source files differ at rev. Returns (lines, whether any are stale)."""
+    changed, fresh, unknown, untracked = stale_links(path, trees, rev, checkouts)
+    name = lambda p, cid: cid if p == path else f"{p.name}#{cid}"
+    lines = ["Stale, regrade and pin again:"] + [f"  {name(*key)}: {hit}" for key, hits in changed.items() for hit in hits] if changed else []
     if unknown:
         lines.append(f"Cannot check, no checkout (pass --repo): {', '.join(sorted(unknown))}")
     if untracked:
-        lines.append(f"No evidence to track: {', '.join(untracked)}")
+        lines.append(f"No evidence to track: {', '.join(name(*key) for key in untracked)}")
     lines.append(f"{fresh} unchanged at {rev}.")
     return lines, bool(changed)
 
@@ -582,7 +643,7 @@ def nested(p, cid, grades, trees):
 
 
 def github(link):
-    if "url" in link:
+    if str(link.get("url", "")).startswith("https://"):
         return {"label": link.get("label") or link["url"], "url": link["url"]}
     return {
         "label": link.get("label") or f"{link['path']}:{link['line']}",
@@ -649,6 +710,7 @@ def self_test():
             "a": {"claim": "A", "status": "maybe", "children": ["a", "z"], "reviewed": {"by": "t", "date": "d"}},
             "b": {"claim": "B", "grade": "proven", "enforcedBy": "agent", "liveFrom": "soon", "source": [{"repo": "r"}]},
             "c": {"claim": "C", "grade": "proven", "enforcedBy": "probe"},
+            "d": {"claim": "D", "bugs": [{"note": "x"}], "context": [{"url": "http://x", "label": "x"}], "tasks": [{"title": "t", "doneWhen": "w", "by": "b", "date": "d", "state": "filed"}, {"title": "t"}], "verified": {"by": "t", "date": "d"}, "ticket": "", "source": [{"url": "javascript:alert(1)"}]},
         },
         "maps": [{"diagram": {"nodes": [{"id": "n", "label": "N", "col": 0, "row": 0, "claims": ["nope"]}], "edges": [{"from": "n", "to": "q"}]}}],
         "decisions": [{"title": "D", "diagram": {"nodes": [{"id": "n", "label": "N", "col": 0, "row": 0}]}}, {"title": "E", "map": "nope"}],
@@ -692,6 +754,8 @@ def self_test():
             "needs 'basis'", "'digest'", "'liveFrom'", "'z' does not exist", "nothing reaches", "not 'agent'", "evidence link",
             "source link", "cycle", "status 'maybe'", "needs 'probe' with 'run'", "map 1: missing 'title'", "edge to unknown node q", "'nope', which does not exist",
             "nothing in the diagram is lit", "decision 1: needs 'claims'", "at least 2 options", "decision 2: 'map' must be",
+            "bug 1 needs 'note', 'by', and 'date'", "only a graded leaf can be 'verified'", "'ticket' must be", "context 1 needs an https", "url must start with https://",
+            "task 1 has a ticket exactly when", "task 2 needs 'title'", "task 2 state must be",
         )
         for expected in expected_problems:
             assert any(expected in p for p in problems), (expected, problems)
@@ -711,6 +775,21 @@ def self_test():
         _, out, _, failed = report(d / "probed.json", probe=True)
         assert list(failed.values()) == ["exit 3"] and "gap       c: C" in out and "C (probe failed)" in out, out
         assert "Probe failed (exit 3): probed.json#c: exit 3" in out and "grade it again: probed.json#e" in out, out
+
+        pin = {"repo": "r", "sha": "s", "path": "p", "line": 1}
+        bugged = {
+            "root": "a",
+            "claims": {
+                "a": {"claim": "A", "basis": "x", "children": ["b", "c"], "bugs": [{"note": "crashes", "by": "t", "date": "d"}]},
+                "b": {"claim": "B", "grade": "proven", "enforcedBy": "integration", "evidence": [pin], "verified": {"by": "t", "date": "d"}},
+                "c": {"claim": "C", "grade": "proven", "enforcedBy": "formal", "evidence": [pin], "bugs": [{"note": "wrong total", "by": "t", "date": "d"}]},
+            },
+        }
+        (d / "bugged.json").write_text(json.dumps(bugged))
+        problems, out, _, _ = report(d / "bugged.json")
+        assert not problems, problems
+        assert "gap       a: A" in out and "proven    b: B" in out and "gap       c: C" in out, out
+        assert out.endswith("A, except: A (bug: crashes); A (definition not reviewed); C (bug: wrong total)."), out
 
         if shutil.which("git"):
             repo = d / "repo"

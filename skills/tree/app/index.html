@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* A star chart: claims are stars, strength is brightness. Color means strength and nothing else; controls stay monochrome. */
+:root {
+  --bg: #f3eee3; --bg-deep: #e9e2d2; --panel: #f8f4ea; --raise: #fffdf7; --line: #d9d0bd; --line-soft: #e6dfcf;
+  --fg: #1f1c17; --muted: #6f6758; --faint: #a39a87;
+  --accent: #1f1c17; --accent-fg: #f8f4ea; --accent-soft: #e4dccb;
+  --planned: #9a9282; --agent: #7b5cd6; --human: #2f74c0; --integration: #0f8a7a; --unit: #b07d0c; --gap: #d6402f; --stale: #c4661f;
+  --gap-soft: #f7dcd4; --stale-soft: #f5e2cc; --ok-soft: #efe2bd;
+  --grid: rgba(31, 28, 23, .07); --grain: .05;
+  --serif: "Instrument Serif", "Iowan Old Style", "Charter", Georgia, serif;
+  --sans: "Hanken Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0c12; --bg-deep: #05060a; --panel: #0e1119; --raise: #141826; --line: #232a3b; --line-soft: #1a2030;
+    --fg: #ece6d6; --muted: #8e93a3; --faint: #565d70;
+    --accent: #ece6d6; --accent-fg: #0a0c12; --accent-soft: #1c2131;
+    --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a;
+    --gap-soft: #2c1416; --stale-soft: #2c1d10; --ok-soft: #2a230f;
+    --grid: rgba(180, 196, 255, .07); --grain: .07;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0c12; --bg-deep: #05060a; --panel: #0e1119; --raise: #141826; --line: #232a3b; --line-soft: #1a2030;
+  --fg: #ece6d6; --muted: #8e93a3; --faint: #565d70;
+  --accent: #ece6d6; --accent-fg: #0a0c12; --accent-soft: #1c2131;
+  --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a;
+  --gap-soft: #2c1416; --stale-soft: #2c1d10; --ok-soft: #2a230f;
+  --grid: rgba(180, 196, 255, .07); --grain: .07;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* The hidden attribute must win over any display rule, or a hidden element stays on screen. */
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans); display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); -webkit-font-smoothing: antialiased; }
+/* Film grain over everything, too faint to read as texture up close. */
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: var(--grain); mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--fg); text-decoration-color: var(--faint); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--fg); }
+::selection { background: var(--unit); color: var(--bg); }
+:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; z-index: 2; animation: rise .5s ease-out both; }
+header { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px 28px; padding: 0 22px; height: 54px; }
+.brand { display: flex; gap: 10px; align-items: center; font: 400 21px/1 var(--serif); letter-spacing: -.01em; white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; }
+.nav { display: flex; align-self: stretch; gap: 4px; }
+.nav button { border: 0; background: none; padding: 0 12px; cursor: pointer; color: var(--muted); font: 500 13px var(--sans); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
+.nav button:hover { color: var(--fg); }
+.nav button[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+header .tools { justify-self: end; gap: 14px; }
+.find { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 0 8px 0 10px; height: 32px; width: min(320px, 34vw); transition: border-color .15s; }
+.find:focus-within { border-color: var(--fg); }
+.find svg { width: 14px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; flex: none; }
+.find input { border: 0; outline: none; background: none; flex: 1; min-width: 0; font-size: 13px; padding: 0; }
+.find input::placeholder { color: var(--faint); }
+.find kbd { font: 10.5px var(--mono); color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.status { display: inline-flex; gap: 7px; align-items: center; font: 11px var(--mono); color: var(--muted); }
+.status .live { margin: 0; }
+.letter { font: 400 19px/1 var(--serif); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--fg); border: 1px solid var(--line); background: var(--raise); position: relative; }
+.letter::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px dashed var(--line); }
+.letter.A, .letter.B { color: var(--unit); border-color: color-mix(in srgb, var(--unit) 55%, transparent); background: var(--ok-soft); }
+.letter.C { color: var(--stale); border-color: color-mix(in srgb, var(--stale) 55%, transparent); background: var(--stale-soft); }
+.letter.D, .letter.F { color: var(--gap); border-color: color-mix(in srgb, var(--gap) 55%, transparent); background: var(--gap-soft); }
+.chip { display: inline-flex; gap: 7px; align-items: center; border: 1px solid transparent; background: transparent; border-radius: 4px; padding: 3px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; color: var(--muted); transition: color .15s, background .15s; }
+.chip:hover { color: var(--fg); background: var(--accent-soft); }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); display: inline-block; box-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent); }
+.chip i.dash { background: transparent; border: 1.2px dashed var(--c); box-shadow: none; }
+.chip b { font: 500 11.5px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--c) 60%, transparent); color: var(--fg); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.tools { display: flex; gap: 6px; align-items: center; }
+.tools input[type=search] { width: 200px; padding: 6px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); font-size: 13px; }
+.tools input[type=search]::placeholder { color: var(--faint); }
+.btn { border: 1px solid var(--line); background: var(--raise); border-radius: 6px; padding: 5px 11px; cursor: pointer; font-size: 13px; transition: border-color .15s, background .15s; }
+.btn:hover { border-color: var(--fg); }
+.btn:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 500; }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--unit)); }
+.live { width: 7px; height: 7px; border-radius: 50%; background: var(--integration); flex: none; margin-left: 4px; box-shadow: 0 0 10px var(--integration); }
+.live.off { background: var(--gap); box-shadow: 0 0 10px var(--gap); }
+.live.pulse { animation: ping 1s ease-out; }
+
+/* ---------- the explorer: one branch at a time ---------- */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
+#explore { overflow-y: auto; min-height: 0; padding: 28px clamp(16px, 4vw, 52px) 56px; animation: fade .6s ease-out .1s both; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  background: radial-gradient(ellipse at 30% 0%, var(--bg) 0%, var(--bg) 45%, var(--bg-deep) 100%); }
+.focus, .listhead, .parts { max-width: 920px; margin-inline: auto; }
+.focus { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; align-items: center; margin-bottom: 26px; animation: rise .35s ease-out both; }
+.focus .crumbs { grid-column: 1 / -1; margin-bottom: 4px; }
+.focus .letter { width: 56px; height: 56px; font-size: 32px; }
+.focus h2 { margin: 0; font: 400 clamp(24px, 3vw, 34px)/1.12 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.focus .mix { height: 8px; margin-top: 10px; }
+.focus .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; font: 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.focus .meta b { font: 400 20px var(--serif); color: var(--fg); letter-spacing: 0; margin-right: 4px; }
+.focus .meta .bad, .focus .meta .bad b { color: var(--gap); }
+.listhead { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.listhead::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); order: 1; }
+.listhead button { order: 2; border: 1px solid var(--line); background: none; border-radius: 4px; font: 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; cursor: pointer; color: var(--muted); }
+.listhead button:hover { color: var(--fg); border-color: var(--fg); }
+.parts { display: grid; }
+.part { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 14px; gap: 6px 16px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--line-soft); background: none; padding: 13px 10px; cursor: pointer; transition: background .12s; animation: rise .3s ease-out both; }
+.part:nth-child(2) { animation-delay: .02s; } .part:nth-child(3) { animation-delay: .04s; } .part:nth-child(4) { animation-delay: .06s; } .part:nth-child(n+5) { animation-delay: .08s; }
+.part:hover, .part:focus-visible { background: var(--accent-soft); outline: none; }
+.part.selected { background: color-mix(in srgb, var(--accent-soft) 75%, transparent); box-shadow: inset 2px 0 0 var(--fg); }
+.part .letter { width: 34px; height: 34px; font-size: 19px; justify-self: center; }
+.part .letter::after { display: none; }
+.part .dot { justify-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
+.part .dot.s-planned { background: transparent; border: 1.2px dashed var(--c); box-shadow: none; }
+.part .dot.s-agent { background: color-mix(in srgb, var(--c) 35%, transparent); border: 1px solid var(--c); }
+.part .text { display: grid; gap: 3px; min-width: 0; }
+.part .text b { font-weight: 400; font-size: 14.5px; line-height: 1.35; }
+.part.branch .text b { font: 400 19px/1.2 var(--serif); }
+.part .text small { font: 10.5px var(--mono); color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+.part .bad { color: var(--gap); } .part .warn { color: var(--stale); }
+.part .path { text-transform: none; letter-spacing: 0; color: var(--faint); }
+.part .mix { height: 5px; }
+.part .go { color: var(--faint); font: 15px var(--mono); }
+.part:hover .go { color: var(--fg); }
+.part.st-planned, .part.st-proposed { opacity: .6; }
+.part.st-cut { opacity: .35; } .part.st-cut b { text-decoration: line-through; }
+.part.changed { animation: flash 1.6s ease-out 2; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 5px 11px; cursor: pointer; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+
+/* ---------- the map: a zoomable treemap ---------- */
+#explore.mapmode { overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 16px clamp(12px, 2vw, 24px) 16px; }
+.mapbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.mapbar .crumbs { font-size: 12px; }
+.mapbar .crumbs { flex: 1 1 100%; }
+.mapbar .crumbs b { font: 400 18px/1.25 var(--serif); color: var(--fg); text-wrap: balance; }
+.mapbar .found { font: 11px var(--mono); color: var(--muted); }
+.mapbar .found button { border: 1px solid var(--line); background: none; border-radius: 4px; font: 10px var(--mono); text-transform: uppercase; padding: 1px 6px; margin-left: 6px; cursor: pointer; color: var(--muted); }
+.lenskey { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 11px var(--mono); color: var(--muted); width: 100%; }
+.lenskey span { display: inline-flex; align-items: center; gap: 5px; }
+.lenskey .lk { border: 1px solid transparent; background: none; border-radius: 4px; padding: 2px 6px; margin: -2px -6px; cursor: pointer; font: inherit; color: inherit; display: inline-flex; gap: 5px; align-items: center; }
+.lenskey .lk:hover { color: var(--fg); background: var(--accent-soft); }
+.lenskey .lk[aria-pressed="true"] { color: var(--fg); border-color: var(--line); background: var(--accent-soft); }
+.lenskey i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); display: inline-block; }
+.lenskey img, .av { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; background: var(--line); flex: none; }
+#map { position: relative; min-height: 0; border-radius: 8px; }
+.tm { position: absolute; transition: left .45s cubic-bezier(.3,.7,.2,1), top .45s cubic-bezier(.3,.7,.2,1), width .45s cubic-bezier(.3,.7,.2,1), height .45s cubic-bezier(.3,.7,.2,1), opacity .3s, background-color .35s; animation: fade .35s ease-out both; }
+.tm-b { border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg-deep) 55%, transparent); }
+.tm-b > button { position: absolute; inset: 0 0 auto 0; height: 20px; display: flex; gap: 6px; align-items: center; border: 0; background: none; padding: 0 6px; cursor: zoom-in; font: 500 11px var(--sans); color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; }
+.tm-b > button:hover, .tm-b > button:focus-visible { color: var(--fg); outline: none; }
+.tm-b > button span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.tm-b > button em { font: normal 600 10px var(--mono); padding: 0 4px; border-radius: 3px; }
+.tm-b > button em.A, .tm-b > button em.B { color: var(--unit); } .tm-b > button em.C { color: var(--stale); } .tm-b > button em.D, .tm-b > button em.F { color: var(--gap); }
+.tm-b.d1 > button { height: 26px; font: 400 16px var(--serif); color: var(--fg); }
+.tm-l { border: 0; border-radius: 3px; padding: 4px 6px; text-align: left; cursor: pointer; overflow: hidden; color: var(--bg); background: var(--c); font: 500 11px/1.25 var(--sans); display: flex; align-items: flex-start; }
+.tm-l.big { font: 400 15px/1.25 var(--serif); padding: 8px 10px; }
+.tm-l:hover, .tm-l:focus-visible { outline: 2px solid var(--fg); outline-offset: -1px; z-index: 2; }
+.tm-l.sel { outline: 2px solid var(--fg); outline-offset: 1px; z-index: 3; box-shadow: 0 0 0 5px color-mix(in srgb, var(--fg) 18%, transparent); }
+.tm-l.planned { background: transparent; border: 1.5px dashed var(--c); color: var(--muted); }
+.tm-l.bug::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg) 45%, transparent) 5px 7px); }
+.tm-l.cut { opacity: .3; }
+.tm.dim { opacity: .14; }
+.tm-l.hit { outline: 2px solid var(--fg); z-index: 2; }
+.tm-l span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.tip { position: fixed; z-index: 40; pointer-events: none; max-width: 320px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); font-size: 13px; display: grid; gap: 6px; }
+.tip b { font: 400 16px/1.25 var(--serif); }
+.tip small { font: 10.5px var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; margin-right: 4px; }
+
+/* ---------- the claim hub: what a claim connects to ---------- */
+.hub { width: 100%; height: auto; display: block; overflow: visible; }
+.hub line { stroke: var(--line); stroke-width: 1.5; }
+.hub line.on { stroke: var(--c); stroke-width: 2; }
+.hub line.off { stroke-dasharray: 3 4; }
+.hub g[data-go] { cursor: pointer; }
+.hub g[data-go]:hover circle.n { stroke-width: 2.5; }
+.hub circle.n { fill: var(--raise); stroke: var(--line); stroke-width: 1.5; }
+.hub circle.n.on { fill: color-mix(in srgb, var(--c) 22%, var(--raise)); stroke: var(--c); }
+.hub circle.n.off { stroke-dasharray: 3 3; }
+.hub text { font: 500 11px var(--mono); fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.hub text.v { font: 400 17px var(--serif); fill: var(--fg); }
+.hub text.lbl { text-transform: uppercase; letter-spacing: .08em; font-size: 9.5px; }
+.hub .core { fill: var(--c); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 60%, transparent)); }
+.hub .core.planned { fill: var(--raise); stroke: var(--c); stroke-dasharray: 4 3; stroke-width: 1.5; filter: none; }
+
+/* ---------- scorecard ---------- */
+.score { max-width: 1040px; margin-inline: auto; display: grid; gap: 30px; }
+.score > * { animation: rise .35s ease-out both; }
+.score-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
+.score-hero .letter { width: 92px; height: 92px; font-size: 56px; }
+.score-hero .letter::after { inset: -8px; }
+.score-hero h2 { margin: 0 0 6px; font: italic 400 34px/1.1 var(--serif); }
+.score-hero ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; color: var(--muted); font-size: 13.5px; }
+.score-hero li::before { content: "✦ "; font-size: 9px; color: var(--faint); }
+.score-hero .mix { grid-column: 1 / -1; height: 10px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tile { flex: 1 1 150px; background: var(--raise); padding: 14px 16px 16px; display: grid; gap: 2px; align-content: start; }
+.tile small { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.tile b { font: 400 40px/1.05 var(--serif); font-variant-numeric: tabular-nums; }
+.tile span { font-size: 12px; color: var(--faint); }
+.tile.bad b { color: var(--gap); }
+.score h3 { margin: 0 0 8px; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.score h3::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+.areas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.areas th { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--faint); text-align: right; padding: 0 10px 8px; }
+.areas th:nth-child(2), .areas th:nth-child(3) { text-align: left; }
+.areas td { padding: 9px 10px; border-top: 1px solid var(--line-soft); text-align: right; font: 13px var(--mono); }
+.areas tr[data-uid] { cursor: pointer; transition: background .12s; }
+.areas tr[data-uid]:hover, .areas tr[data-uid]:focus-visible { background: var(--accent-soft); outline: none; }
+.areas td.name { text-align: left; font: 400 14px var(--sans); padding-left: 26px; }
+.areas tr.top td { border-top: 1px solid var(--line); padding-top: 16px; }
+.areas tr.top td.name { font: 400 19px/1.2 var(--serif); padding-left: 10px; }
+.areas td.bar { width: 200px; text-align: left; }
+.areas td.bar small { display: block; margin-top: 5px; font: 10.5px var(--mono); color: var(--muted); }
+.areas .letter { width: 30px; height: 30px; font-size: 17px; }
+.areas .letter::after { display: none; }
+.areas td.bad { color: var(--gap); }
+.cov { display: grid; }
+.cov details { border-top: 1px solid var(--line-soft); }
+.cov summary { display: grid; grid-template-columns: minmax(0, 1fr) 220px 64px 110px; gap: 14px; align-items: center; padding: 10px; cursor: pointer; list-style: none; font: 13px var(--mono); }
+.cov summary::-webkit-details-marker { display: none; }
+.cov summary:hover { background: var(--accent-soft); }
+.cov summary .name::before { content: "+ "; color: var(--faint); }
+.cov details[open] summary .name::before { content: "− "; }
+.cov summary small { color: var(--muted); text-align: right; }
+.cov .pct { text-align: right; font: 400 20px var(--serif); }
+.fill { height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+.fill span { display: block; height: 100%; background: var(--integration); box-shadow: 0 0 8px color-mix(in srgb, var(--integration) 60%, transparent); }
+.cov .more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; padding: 4px 10px 16px 26px; }
+.cov .more h4 { margin: 0 0 4px; font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
+.cov .more div div { display: flex; justify-content: space-between; gap: 10px; font: 12px/1.8 var(--mono); color: var(--muted); }
+.cov .more div div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn { display: grid; grid-template-columns: minmax(0, 1fr) 220px 64px 110px; gap: 14px; align-items: center; padding: 9px 10px; border-top: 1px solid var(--line-soft); font: 13px var(--mono); }
+.conn .name small { display: block; font: 12px var(--sans); color: var(--faint); }
+.conn > small { color: var(--muted); text-align: right; }
+.ctx { display: grid; gap: 6px; }
+.owners div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
+.owners small { color: var(--muted); font: 11px var(--mono); }
+.owners span { display: inline-flex; gap: 8px; align-items: center; }
+.warn { color: var(--stale); }
+.conn.gone .name { color: var(--muted); }
+.links .ln { font: 11.5px/1.8 var(--mono); overflow-wrap: anywhere; }
+.links .ln a, .links .ln span { display: inline; }
+.links a.blame { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.ctx a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; font-size: 13px; padding: 6px 8px; border-radius: 6px; }
+.ctx a:hover { background: var(--accent-soft); }
+.ctx small { display: block; color: var(--muted); font-size: 12px; }
+.queue { display: flex; flex-wrap: wrap; gap: 8px; }
+.qchip { border: 1px solid var(--line); background: var(--raise); border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--muted); }
+.qchip:hover { border-color: var(--fg); color: var(--fg); }
+.qchip b { font: 400 22px var(--serif); color: var(--fg); }
+.waffles { display: grid; gap: 22px; }
+.waffle-area { display: grid; gap: 10px; }
+.waffle-area > header { all: unset; display: flex; gap: 12px; align-items: center; cursor: pointer; }
+.waffle-area > header .letter { width: 34px; height: 34px; font-size: 19px; }
+.waffle-area > header .letter::after { display: none; }
+.waffle-area > header b { font: 400 20px/1.2 var(--serif); flex: 1; }
+.waffle-area > header small { font: 11px var(--mono); color: var(--muted); }
+.waffle-area > header:hover b { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; }
+.groups { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-left: 46px; }
+.group { display: grid; gap: 5px; align-content: start; max-width: 260px; }
+.group small { font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.group small:hover { color: var(--fg); }
+.sq { display: flex; flex-wrap: wrap; gap: 3px; }
+.sq button { width: 13px; height: 13px; border: 0; border-radius: 2px; padding: 0; cursor: pointer; background: var(--c); transition: transform .12s; }
+.sq button:hover, .sq button:focus-visible { transform: scale(1.45); outline: 1px solid var(--fg); position: relative; z-index: 1; }
+.sq button.planned { background: transparent; border: 1.2px dashed var(--c); }
+.sq button.bug { box-shadow: inset 0 0 0 2px var(--bg); }
+.rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 18px 10px; }
+.ring { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.ring svg { width: 84px; height: 84px; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bg { stroke: var(--line-soft); }
+.ring .fg { stroke: var(--c); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, transparent)); }
+.ring text { font: 400 22px var(--serif); fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+.ring b { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.ring small { font-size: 11.5px; color: var(--muted); line-height: 1.3; max-width: 130px; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.person { display: grid; grid-template-columns: 34px 1fr; gap: 2px 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--raise); cursor: pointer; text-align: left; }
+.person:hover { border-color: var(--fg); }
+.person img, .person .ini { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--c); display: grid; place-items: center; font: 600 13px var(--mono); color: var(--bg); }
+.person b { font-weight: 500; font-size: 13.5px; }
+.person small { font: 11px var(--mono); color: var(--muted); }
+.person.gone { border-style: dashed; opacity: .75; }
+.person.gone img { filter: grayscale(1); }
+
+/* ---------- side panel ---------- */
+aside { border-left: 1px solid var(--line); background: var(--panel); display: grid; grid-template-rows: auto 1fr; min-height: 0; animation: rise .55s ease-out .15s both; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 10px; }
+.tabs button { flex: 1; border: 0; background: none; padding: 13px 6px 11px; cursor: pointer; border-bottom: 1.5px solid transparent; color: var(--muted); font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; transition: color .15s; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.pane { overflow-y: auto; padding: 20px 22px 28px; display: grid; gap: 20px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pane[hidden] { display: none; }
+.pane > * { animation: rise .35s ease-out both; }
+.pane > *:nth-child(2) { animation-delay: .03s; } .pane > *:nth-child(3) { animation-delay: .06s; } .pane > *:nth-child(4) { animation-delay: .09s; } .pane > *:nth-child(n+5) { animation-delay: .12s; }
+.crumbs { font: 11px/1.6 var(--mono); color: var(--faint); display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.crumbs button { border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; text-align: left; font: inherit; }
+.crumbs button:hover { color: var(--fg); }
+.claim { font: 400 27px/1.15 var(--serif); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--c, var(--muted)) 45%, transparent); color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 8%, transparent); }
+.key { font: 11.5px var(--mono); color: var(--muted); display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.key button { border: 1px solid var(--line); background: none; border-radius: 4px; font: 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; cursor: pointer; color: var(--muted); }
+.key button:hover { color: var(--fg); border-color: var(--fg); }
+section h3 { margin: 0 0 10px; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+section h3::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+section p { margin: 0; }
+.card { display: grid; grid-template-columns: auto 1fr; gap: 14px 16px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--raise); }
+.card .letter { width: 54px; height: 54px; font-size: 32px; }
+.card ul { margin: 2px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.card ul li { padding-left: 14px; position: relative; }
+.card ul li::before { content: "✦"; position: absolute; left: 0; top: 1px; font-size: 8px; color: var(--faint); }
+.mix { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line-soft); grid-column: 1 / -1; gap: 2px; }
+.mix span { background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent); }
+.stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.stats div { font: 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.stats b { display: block; font: 400 26px/1.1 var(--serif); color: var(--fg); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+.stats b.bad { color: var(--gap); }
+dl { margin: 0; display: grid; grid-template-columns: 104px 1fr; gap: 8px 12px; font-size: 13px; }
+dt { color: var(--muted); font: 11px/1.9 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.links a, .links span { display: block; font: 11.5px/1.8 var(--mono); overflow-wrap: anywhere; color: var(--muted); }
+.links a:hover { color: var(--fg); }
+.bug { border: 1px solid color-mix(in srgb, var(--gap) 40%, var(--line)); background: var(--gap-soft); border-left: 3px solid var(--gap); border-radius: 6px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13px; }
+.bug small { color: var(--muted); font: 11px var(--mono); }
+.bug .btn { justify-self: start; font-size: 12px; padding: 2px 9px; }
+.kids { display: grid; gap: 1px; }
+.row { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: baseline; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: background .12s; }
+.row:hover { background: var(--accent-soft); }
+.row i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; position: relative; top: 0; box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent); }
+.row small { color: var(--faint); font: 11px var(--mono); }
+.row .sub { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
+details.act { border: 1px solid var(--line); border-radius: 8px; background: var(--raise); transition: border-color .15s; }
+details.act[open] { border-color: var(--muted); }
+details.act summary { cursor: pointer; padding: 10px 12px; font-weight: 500; font-size: 13px; list-style: none; display: flex; justify-content: space-between; }
+details.act summary::-webkit-details-marker { display: none; }
+details.act summary::after { content: "+"; font: 14px var(--mono); color: var(--muted); }
+details.act[open] summary::after { content: "−"; }
+details.act form { display: grid; gap: 10px; padding: 0 12px 12px; }
+form label { display: grid; gap: 4px; font: 10.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+form input, form textarea, form select { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; background: var(--bg); color: var(--fg); font: 13px var(--sans); text-transform: none; letter-spacing: 0; }
+form input:focus, form textarea:focus, form select:focus { border-color: var(--fg); outline: none; }
+form textarea { min-height: 64px; resize: vertical; }
+.hint { font-size: 12.5px; color: var(--muted); }
+.hint code { font: 11.5px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 6px; font-size: 13px; z-index: 30; max-width: min(560px, calc(100vw - 32px)); box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: rise .25s ease-out both; }
+.toast.err { background: var(--gap); color: #fff; }
+.empty { color: var(--muted); font: italic 18px var(--serif); }
+.problems { padding: 32px; display: grid; gap: 10px; align-content: start; }
+.problems h2 { font: italic 400 30px var(--serif); margin: 0; }
+.problems pre { font: 12px/1.6 var(--mono); white-space: pre-wrap; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 0; }
+
+/* ---------- tasks and the keeper ---------- */
+.task { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 6px; font-size: 13px; background: var(--raise); }
+.task b { font: 400 18px/1.25 var(--serif); }
+.task small { color: var(--muted); font: 11px var(--mono); }
+.task .acts { display: flex; gap: 6px; margin-top: 2px; }
+.task .btn { font-size: 12px; padding: 3px 10px; }
+#keeperPane { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; overflow: hidden; }
+.log { overflow-y: auto; display: grid; gap: 10px; align-content: start; min-height: 0; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.msg { font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .25s ease-out both; }
+.msg.you { background: var(--accent); color: var(--accent-fg); justify-self: end; max-width: 88%; padding: 8px 12px; border-radius: 12px 12px 3px 12px; }
+.msg.keeper { padding: 2px 0 2px 14px; border-left: 1.5px solid var(--unit); }
+.msg.tool { padding-left: 14px; color: var(--faint); font: 11px var(--mono); }
+.msg.tool::before { content: "→ "; color: var(--muted); }
+.msg.err { color: var(--gap); font: 11.5px var(--mono); padding-left: 14px; }
+.compose { display: grid; gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.compose textarea { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); min-height: 72px; resize: vertical; font-size: 13.5px; }
+.compose textarea:focus { border-color: var(--fg); outline: none; }
+.compose .row2 { display: flex; gap: 6px; flex-wrap: wrap; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes flash { 0% { background: color-mix(in srgb, var(--unit) 22%, transparent); } 100% { background: transparent; } }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 var(--integration); } 100% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+@media (max-width: 900px) {
+  body { grid-template-rows: auto auto; height: auto; }
+  main { grid-template-columns: 1fr; }
+  .part { grid-template-columns: 32px minmax(0, 1fr) 14px; }
+  .part .bar { grid-column: 2; grid-row: 2; }
+  .part .go { grid-column: 3; grid-row: 1; }
+  .areas .hide-s { display: none; }
+  #explore.mapmode { height: 78vh; }
+  .groups { padding-left: 0; }
+  .cov summary, .conn { grid-template-columns: minmax(0, 1fr) 80px 56px; } .cov summary .hide-s { display: none; } .cov .more { grid-template-columns: 1fr; }
+  .score-hero .letter { width: 64px; height: 64px; font-size: 38px; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  header { grid-template-columns: auto minmax(0, 1fr); height: auto; padding: 10px 16px 0; gap: 8px 12px; }
+  .nav { grid-column: 1 / -1; grid-row: 2; height: 38px; margin-left: -12px; }
+  .find { width: 100%; }
+  .status #liveText { display: none; }
+  .pane { padding: 18px 16px 24px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="13" height="22" rx="2" fill="var(--integration)"/><rect x="16" y="1" width="7" height="9" rx="2" fill="var(--unit)"/><rect x="16" y="12" width="7" height="5" rx="1.5" fill="var(--agent)"/><rect x="16" y="19" width="7" height="4" rx="1.5" fill="var(--gap)"/></svg><span>Claim Tree</span></div>
+  <nav class="nav" id="mode" aria-label="View"><button data-mode="score">Scorecard</button><button data-mode="explore">Explore</button></nav>
+  <div class="tools">
+    <label class="find"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><input type="search" id="search" placeholder="Search claims" aria-label="Search claims"><kbd>/</kbd></label>
+    <span class="status" title="Watching the tree files for changes"><span class="live" id="live"></span><span id="liveText">Live</span></span>
+  </div>
+</header>
+<main>
+  <div id="explore" aria-label="Claim tree"></div>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabNode" aria-selected="true">Claim</button>
+      <button role="tab" id="tabWork" aria-selected="false">Work</button>
+      <button role="tab" id="tabKeeper" aria-selected="false" hidden>Keeper</button>
+      <button role="tab" id="tabSettings" aria-selected="false" hidden>Settings</button>
+    </div>
+    <div class="pane" id="settingsPane" hidden></div>
+    <div class="pane" id="nodePane"></div>
+    <div class="pane" id="workPane" hidden></div>
+    <div class="pane" id="keeperPane" hidden>
+      <p class="hint" id="keeperInfo">The keeper grades the tree and drafts tasks. It never changes code or files tickets.</p>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="compose" id="compose">
+        <textarea id="prompt" placeholder="Ask the keeper: refresh a branch, plan the work for a gap, explain a grade…" aria-label="Message the keeper"></textarea>
+        <div class="row2"><button class="btn primary" id="sendBtn">Send</button><button class="btn" type="button" id="refreshBtn">Refresh the tree</button>
+        <button class="btn" type="button" id="stopBtn" hidden>Stop</button><button class="btn" type="button" id="resetBtn">New conversation</button></div>
+      </form>
+    </div>
+  </aside>
+</main>
+<script>
+(() => {
+  const STRENGTHS = ['planned', 'agent', 'human', 'integration', 'unit'];
+  const LABEL = { planned: 'Planned', agent: 'Agent-verified', human: 'Human-verified', integration: 'Integration tested', unit: 'Unit / formal', gap: 'Gap or bug' };
+  const ENFORCED = { agent: 'an agent read it once', comment: 'a comment or doc', review: 'a person checked it', integration: 'an integration test', probe: 'a probe of the running system', unit: 'a unit test', test: 'a unit test', lint: 'a lint rule', type: 'the type system', formal: 'formal verification' };
+  const QUEUE = { bugs: 'Open bugs', landed: 'Tickets done, claim still a gap', gaps: 'Gaps', drafts: 'Draft tasks to file', unreviewed: 'Definitions not reviewed', stale: 'Stale evidence', open: 'Not graded yet', informal: 'Agent-verified only' };
+  const TASK_C = { draft: 'planned', filed: 'human', started: 'integration', done: 'unit', canceled: 'planned' };
+  // Present only in the desktop app, which adds the keeper agent and Linear filing.
+  const desk = window.keeper || null;
+  let deskInfo = { linear: false };
+  const color = (s) => `var(--${s})`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('claim-tree:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('claim-tree:' + k, JSON.stringify(v)); } catch {} },
+  };
+  const $ = (id) => document.getElementById(id);
+
+  let data = null, byUid = new Map(), parent = new Map(), leafCount = new Map();
+  // Selection is kept by key, not position, so it survives reorders and reloads.
+  let selectedKey = store.get('selectedKey', null);
+  let selected = '0';
+  let focusKey = store.get('focusKey', null), focus = '0', mode = store.get('mode', 'score');
+  let filter = null, query = '';
+  let previous = new Map();
+
+  // ---------- data ----------
+  async function load() {
+    const res = await fetch('api/tree', { cache: 'no-store' });
+    accept(await res.json());
+  }
+  function accept(next) {
+    if (next.problems) return showProblems(next);
+    previous = new Map([...byUid.values()].map((n) => [n.key, sig(n)]));
+    data = next;
+    byUid = new Map(); parent = new Map();
+    (function index(n, p) { byUid.set(n.uid, n); if (p) parent.set(n.uid, p.uid); (n.children || []).forEach((c) => index(c, n)); })(data.tree, null);
+    leafCount = new Map();
+    (function count(n) { const v = n.children ? n.children.reduce((a, c) => a + count(c), 0) : 1; leafCount.set(n.uid, Math.max(v, 1)); return v; })(data.tree);
+    selected = [...byUid.values()].find((n) => n.key === selectedKey)?.uid ?? '0';
+    focus = [...byUid.values()].find((n) => n.key === focusKey && n.children)?.uid ?? '0';
+    document.title = 'Claim Tree';
+    render(); renderWork();
+    // A live reload must not wipe a form someone is typing into.
+    const typing = [...document.querySelectorAll('#nodePane input:not([name=by]), #nodePane textarea')].some((el) => el.value && el.defaultValue !== el.value);
+    if (!typing || next.message) renderPanel();
+  }
+  const sig = (n) => [n.strength, n.grade, n.status, (n.bugs || []).length, n.review, n.card?.letter, (n.stale || []).length, (n.tasks || []).map((t) => t.state).join()].join('|');
+  function showProblems(next) {
+    document.querySelector('main').innerHTML = `<div class="problems"><h2>The tree does not pass the check</h2><p>Fix these and the page reloads by itself.</p><pre>${esc(next.problems.join('\n'))}</pre></div>`;
+    data = { version: next.version, problems: true };
+  }
+  async function poll() {
+    try {
+      const res = await fetch('api/version', { cache: 'no-store' });
+      const { version } = await res.json();
+      $('live').classList.remove('off'); $('liveText').textContent = 'Live';
+      if (data && version !== data.version) {
+        if (data.problems) return location.reload();
+        await load();
+        $('live').classList.remove('pulse'); void $('live').offsetWidth; $('live').classList.add('pulse');
+      }
+    } catch { $('live').classList.add('off'); $('liveText').textContent = 'Offline'; }
+  }
+
+  // ---------- explorer ----------
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  const bugCount = (n) => (n.children ? n.card.bugs : (n.bugs || []).length);
+  // Lower is weaker. A branch uses its card's average (0 planned ... 4 unit) less a share for its gaps.
+  const health = (n) => (n.children ? (n.card.average ?? 0) - (4 * n.card.gaps) / (n.card.leaves || 1) : n.strength === 'gap' ? -1 : STRENGTHS.indexOf(n.strength));
+  const weakestFirst = (a, b) => bugCount(b) - bugCount(a) || health(a) - health(b);
+  // A leaf's owner is its own; a branch's are its leaves' owners, most claims first.
+  function owners(n) {
+    if (n.owner) return [[n.owner, 1]];
+    const tally = new Map();
+    under(n.uid).forEach((m) => { if (!m.children && m.owner) { const k = m.owner.person; tally.set(k, [m.owner, (tally.get(k)?.[1] || 0) + 1]); } });
+    return [...tally.values()].sort((a, b) => b[1] - a[1]);
+  }
+  const GONE = { left: 'left', unlisted: 'not in Linear', unknown: 'not on the roster' };
+  const gone = (o) => !!GONE[o?.status];
+  const ownerName = (o) => `${esc(o.name)}${gone(o) ? ` <span class="warn">(${GONE[o.status]})</span>` : ''}`;
+  function matches(n) { return query && (n.claim.toLowerCase().includes(query) || n.key.toLowerCase().includes(query)); }
+  function hit(n) {
+    if (query) return matches(n);
+    if (filter?.startsWith('owner:')) return !n.children && (n.owner?.person || '') === filter.slice(6);
+    if (filter === 'bugs') return !!(n.bugs || []).length;
+    if (filter === 'stale') return !!n.stale;
+    return !n.children && n.strength === filter;
+  }
+  function under(uid) { const out = []; (function walk(n) { out.push(n); (n.children || []).forEach(walk); })(byUid.get(uid)); return out; }
+  function mixBar(card) {
+    const total = card.leaves || 1;
+    return `<div class="mix" role="img" aria-label="Strength mix">${[...STRENGTHS, 'gap'].filter((s) => card.mix[s]).map((s) => `<span title="${esc(LABEL[s])}: ${card.mix[s]}" style="--c:${color(s)};width:${(100 * card.mix[s]) / total}%"></span>`).join('')}</div>`;
+  }
+  const pct = (c, ks) => (c.leaves ? Math.round((100 * ks.reduce((a, k) => a + (c.mix[k] || 0), 0)) / c.leaves) : 0);
+  const share = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+  const num = (n) => n.toLocaleString();
+  function coverageHtml(cov) {
+    const fill = (a, b) => `<div class="fill"><span style="width:${share(a, b)}%"></span></div>`;
+    const list = (title, items) => `<div><h4>${title}</h4>${items.join('')}</div>`;
+    const rows = cov.repos.map((r) => `<details><summary><span class="name">${esc(r.repo)}</span>${fill(r.cited, r.lines)}<span class="pct">${share(r.cited, r.lines)}%</span><small class="hide-s">${r.citedFiles} of ${r.files} files</small></summary>
+      <div class="more">${list('Least covered folders', r.dirs.map((d) => `<div><span>${esc(d.dir)}</span><span>${share(d.cited, d.lines)}% of ${num(d.lines)}</span></div>`))}
+      ${list('Biggest files no claim cites', r.biggest.map((f) => `<div><span title="${esc(f.path)}">${esc(f.path)}</span><span>${num(f.lines)}</span></div>`))}</div></details>`).join('');
+    const skipped = cov.skipped.length ? ` Repos the tree never cites are left out: ${cov.skipped.map(esc).join(', ')}.` : '';
+    return `<section><h3>Claim coverage · ${num(cov.cited)} of ${num(cov.lines)} lines</h3><div class="cov">${rows}</div>
+      <p class="hint" style="margin-top:10px">A file counts once a claim cites any line of it, or cites its test. Tests and generated code are not counted.${skipped}</p></section>`;
+  }
+  // How many claims link out to each kind of thing that explains or proves them.
+  function connectionsHtml() {
+    const all = under('0'), leaves = all.filter((n) => !n.children), branches = all.filter((n) => n.children);
+    const gaps = leaves.filter((n) => n.strength === 'gap'), kinds = {};
+    all.forEach((n) => (n.context || []).forEach((l) => { kinds[l.kind] = (kinds[l.kind] || 0) + 1; }));
+    const ring = ([label, what, a, b]) => {
+      const r = 34, C = 2 * Math.PI * r;
+      return `<div class="ring" style="--c:${color(share(a, b) >= 75 ? 'integration' : share(a, b) >= 40 ? 'unit' : 'gap')}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="bg" cx="42" cy="42" r="${r}"/><circle class="fg" cx="42" cy="42" r="${r}" stroke-dasharray="${(C * share(a, b)) / 100} ${C}"/><text x="42" y="42">${share(a, b)}</text></svg><b>${label}</b><small>${a} of ${b} ${what}</small></div>`;
+    };
+    const rows = [
+      ['Docs', 'leaves cite where we say it', leaves.filter((n) => n.source?.length).length, leaves.length],
+      ['Code', 'leaves cite code', leaves.filter((n) => n.evidence?.length).length, leaves.length],
+      ['Tests', 'leaves a test keeps true', leaves.filter((n) => ['unit', 'integration'].includes(n.strength)).length, leaves.length],
+      ['Work', 'gaps have a ticket', gaps.filter((n) => (n.tasks || []).some((t) => t.state !== 'canceled')).length, gaps.length],
+      ['Context', 'claims link a decision', all.filter((n) => n.context?.length).length, all.length],
+      ['Agreed', 'definitions agreed', branches.filter((n) => n.review === 'reviewed').length, branches.length],
+      ['Owners', 'leaves owned by the team', leaves.filter((n) => n.owner?.status === 'active').length, leaves.length],
+    ];
+    const kindText = Object.entries(kinds).map(([k, v]) => `${v} ${KIND[k] || k}`).join(' · ');
+    return `<section><h3>Connections · % of claims</h3><div class="rings">${rows.map(ring).join('')}</div>
+      ${kindText ? `<p class="hint" style="margin-top:10px">Context links: ${esc(kindText)}</p>` : ''}</section>`;
+  }
+  const avatar = (login, cls = 'av') => `<img class="${cls}" src="https://github.com/${encodeURIComponent(login)}.png?size=64" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  const hue = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 360;
+  const ownerColor = (o) => (!o ? 'var(--planned)' : gone(o) ? 'var(--faint)' : `oklch(0.72 0.14 ${hue(o.person)})`);
+  function ownerRows(leaves) {
+    const by = new Map();
+    leaves.forEach((n) => {
+      const k = n.owner?.person || '';
+      const row = by.get(k) || by.set(k, { o: n.owner, claims: 0, gaps: 0 }).get(k);
+      row.claims += 1; if (n.strength === 'gap') row.gaps += 1;
+    });
+    return [...by.values()].sort((a, b) => gone(a.o) - gone(b.o) || !a.o - !b.o || b.claims - a.claims);
+  }
+  function ownersHtml() {
+    const rows = ownerRows(under('0').filter((n) => !n.children));
+    const left = rows.filter((r) => gone(r.o)).reduce((a, r) => a + r.claims, 0);
+    return `<section><h3>Owners · from git blame until someone confirms</h3><div class="people">${rows.map((r) => `<button class="person${gone(r.o) ? ' gone' : ''}" data-owner="${esc(r.o?.person || '')}" style="--c:${ownerColor(r.o)}">${r.o ? avatar(r.o.person, '') : '<span class="ini">?</span>'}<b>${r.o ? ownerName(r.o) : 'No owner'}</b><small>${r.claims} claims${r.gaps ? ` · <span class="bad">${r.gaps} gap${r.gaps > 1 ? 's' : ''}</span>` : ''}</small></button>`).join('')}</div>
+      ${left ? `<p class="hint" style="margin-top:8px">${left} claims belong to people who left or are not in Linear. They need a new owner.</p>` : ''}</section>`;
+  }
+  // One square per leaf, grouped by area, weakest first.
+  function wafflesHtml() {
+    const sq = (n) => `<button class="${[n.strength === 'planned' && 'planned', (n.bugs || []).length && 'bug'].filter(Boolean).join(' ')}" data-uid="${n.uid}" style="--c:${color((n.bugs || []).length ? 'gap' : n.strength)}" title="${esc(n.claim)}" aria-label="${esc(n.claim)}"></button>`;
+    const leavesOf = (n) => under(n.uid).filter((m) => !m.children).sort((a, b) => health(a) - health(b));
+    return (data.tree.children || []).filter((t) => t.children).map((top) => `<div class="waffle-area"><header data-uid="${top.uid}" tabindex="0"><span class="letter ${esc(top.card.letter)}">${esc(top.card.letter)}</span><b>${esc(top.claim)}</b><small>${top.card.leaves} leaves${top.card.gaps ? ` · <span class="bad">${top.card.gaps} gaps</span>` : ''}</small></header>
+      <div class="groups">${[...top.children].sort(weakestFirst).map((g) => `<div class="group"><small data-uid="${g.uid}" title="${esc(g.claim)}">${esc(g.claim)}</small><div class="sq">${(g.children ? leavesOf(g) : [g]).map(sq).join('')}</div></div>`).join('')}</div></div>`).join('');
+  }
+  function setMode(m) { mode = m; store.set('mode', m); }
+  function renderScore() {
+    const root = data.tree, c = root.card, q = data.queue || {}, auto = ['unit', 'integration'], cov = data.coverage;
+    const tile = (label, value, sub, bad) => `<div class="tile${bad ? ' bad' : ''}"><small>${label}</small><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    const tiles = [
+      tile('Automated', `${pct(c, auto)}%`, `${auto.reduce((a, k) => a + (c.mix[k] || 0), 0)} of ${c.leaves} leaves have a test`),
+      tile('Agent-read only', `${pct(c, ['agent'])}%`, 'read once, nothing keeps it true'),
+      tile('Gaps', c.gaps, 'claims the code does not back', c.gaps),
+      tile('Bugs', c.bugs, 'open against a claim', c.bugs),
+      data.staleChecked && tile('Stale', c.stale, 'evidence moved since grading', c.stale),
+      tile('Unreviewed', c.unreviewed ?? 0, 'definitions nobody agreed to'),
+      cov && tile('Claim coverage', `${share(cov.cited, cov.lines)}%`, `of code lines sit in a file a claim cites`),
+    ].filter(Boolean).join('');
+    $('explore').classList.remove('mapmode');
+    const work = Object.entries(QUEUE).filter(([k]) => q[k]?.length).map(([k, t]) => `<button class="qchip" data-work="1"><b>${q[k].length}</b>${esc(t)}</button>`).join('');
+    $('explore').innerHTML = `<div class="score">
+      <div class="score-hero"><span class="letter ${esc(c.letter)}">${esc(c.letter)}</span><div><h2>Scorecard</h2><ul>${c.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>${mixBar(c)}</div>
+      <div class="tiles">${tiles}</div>
+      <section><h3>Every claim · one square each, weakest first</h3><div class="waffles">${wafflesHtml()}</div></section>
+      ${connectionsHtml()}
+      ${ownersHtml()}
+      ${cov ? coverageHtml(cov) : ''}
+      ${work ? `<section><h3>Work queue</h3><div class="queue">${work}</div></section>` : ''}</div>`;
+  }
+  function render() {
+    if (!data || data.problems) return;
+    queueMicrotask(checkTip);
+    // Searching or filtering only makes sense in the explorer.
+    if (query || filter) setMode('explore');
+    document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    if (mode === 'score') return renderScore();
+    renderMap();
+  }
+
+  // ---------- the map ----------
+  const LENSES = { strength: 'Strength', owner: 'Owner', connections: 'Connections', fresh: 'Freshness' };
+  let lens = store.get('lens', 'strength');
+  const LINKS = [
+    ['source', 'Docs', (n) => n.source?.length || 0],
+    ['evidence', 'Code', (n) => n.evidence?.length || 0],
+    ['tests', 'Tests', (n) => (['unit', 'integration'].includes(n.strength) ? '✓' : 0)],
+    ['tasks', 'Tickets', (n) => (n.tasks || []).filter((t) => t.state !== 'canceled').length],
+    ['context', 'Context', (n) => n.context?.length || 0],
+    ['owner', 'Owner', (n) => (n.owner && !gone(n.owner) ? '✓' : 0)],
+  ];
+  const linked = (n) => LINKS.filter(([, , f]) => f(n)).length;
+  const linkColor = (k) => `color-mix(in oklab, var(--integration) ${Math.round((100 * k) / LINKS.length)}%, var(--planned))`;
+  function tileColor(n) {
+    if (lens === 'owner') return ownerColor(n.owner);
+    if (lens === 'connections') return linkColor(linked(n));
+    if (lens === 'fresh') return n.stale ? 'var(--stale)' : n.evidence?.length ? 'var(--integration)' : 'var(--planned)';
+    return color((n.bugs || []).length ? 'gap' : n.strength);
+  }
+  function lensKey(leaves) {
+    const key = (c, label) => `<span><i style="--c:${c}"></i>${label}</span>`;
+    const fkey = (id, c, label) => `<button class="lk" data-filter="${id}" aria-pressed="${filter === id}" title="Show only these"><i style="--c:${c}"></i>${label}</button>`;
+    if (lens === 'owner') return ownerRows(leaves).slice(0, 9).map((r) => `<span>${r.o ? avatar(r.o.person) : key('var(--planned)', '')}${r.o ? ownerName(r.o) : 'No owner'} ${r.claims}</span>`).join('');
+    if (lens === 'connections') return `<span>Docs, code, tests, tickets, context, owner.</span>` + [0, 1, 2, 3, 4, 5, 6].map((k) => key(linkColor(k), `${k} links: ${leaves.filter((n) => linked(n) === k).length}`)).join('');
+    if (lens === 'fresh') return [['var(--integration)', 'Evidence current', (n) => !n.stale && n.evidence?.length], ['var(--stale)', 'Code moved since grading', (n) => n.stale, 'stale'], ['var(--planned)', 'No code cited', (n) => !n.evidence?.length]].map(([c, l, f, id]) => (id ? fkey(id, c, `${l} · ${leaves.filter(f).length}`) : key(c, `${l} · ${leaves.filter(f).length}`))).join('');
+    const bugs = leaves.filter((n) => (n.bugs || []).length).length;
+    return [...STRENGTHS, 'gap'].map((s) => fkey(s, color(s), `${LABEL[s].replace(' or bug', '')} · ${leaves.filter((n) => n.strength === s).length}`)).join('') + (bugs ? fkey('bugs', color('gap'), `Bugs · ${bugs}`) : '');
+  }
+  // Squarified treemap: rows of rectangles kept as close to square as the space allows.
+  function squarify(items, x, y, w, h) {
+    const out = [], total = items.reduce((a, i) => a + i.v, 0);
+    if (!total || w <= 0 || h <= 0) return out;
+    let rest = items.map((i) => ({ ...i, a: (i.v * w * h) / total }));
+    const worst = (row, side) => { const s = row.reduce((a, b) => a + b.a, 0), mx = Math.max(...row.map((b) => b.a)), mn = Math.min(...row.map((b) => b.a)); return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn)); };
+    while (rest.length) {
+      const side = Math.min(w, h);
+      let n = 1;
+      while (n < rest.length && worst(rest.slice(0, n + 1), side) <= worst(rest.slice(0, n), side)) n += 1;
+      const row = rest.slice(0, n), s = row.reduce((a, b) => a + b.a, 0);
+      rest = rest.slice(n);
+      if (w >= h) { const rw = s / h; let yy = y; row.forEach((b) => { out.push({ ...b, x, y: yy, w: rw, h: b.a / rw }); yy += b.a / rw; }); x += rw; w -= rw; }
+      else { const rh = s / w; let xx = x; row.forEach((b) => { out.push({ ...b, x: xx, y, w: b.a / rh, h: rh }); xx += b.a / rh; }); y += rh; h -= rh; }
+    }
+    return out;
+  }
+  const tiles = new Map();
+  function renderMap() {
+    const ex = $('explore');
+    if (!$('map')) {
+      ex.classList.add('mapmode');
+      ex.innerHTML = `<div class="mapbar"><div class="crumbs" id="mapCrumbs"></div><span class="found" id="found"></span><div class="seg" id="lens" role="group" aria-label="Color by">${Object.entries(LENSES).map(([k, v]) => `<button data-lens="${k}">${v}</button>`).join('')}</div><div class="lenskey" id="lensKey"></div></div><div id="map"></div>`;
+      tiles.clear();
+      new ResizeObserver(() => mode === 'explore' && drawMap()).observe($('map'));
+    }
+    const f = byUid.get(focus), leaves = under(focus).filter((n) => !n.children);
+    $('mapCrumbs').innerHTML = pathTo(focus).map((p, i, all) => (i === all.length - 1 ? `<b>${esc(p.claim)}</b>` : `<button data-focus="${p.uid}" title="${esc(p.claim)}">${esc(clip(p.claim, 28))}</button><span>›</span>`)).join('');
+    let found = '';
+    if (query || filter) {
+      const n = leaves.filter(hit).length, total = under('0').filter((m) => !m.children && hit(m)).length;
+      const owner = filter?.startsWith('owner:') && under('0').find((m) => m.owner?.person === filter.slice(6))?.owner.name;
+      const what = query ? `match${n === 1 ? '' : 'es'} for “${esc(query)}”` : filter?.startsWith('owner:') ? `claim${n === 1 ? '' : 's'} owned by ${esc(owner || 'nobody')}`
+        : ({ gap: n === 1 ? 'gap' : 'gaps', bugs: `claim${n === 1 ? '' : 's'} with bugs`, stale: `stale claim${n === 1 ? '' : 's'}` })[filter] || `${esc(LABEL[filter]?.toLowerCase())} claim${n === 1 ? '' : 's'}`;
+      found = `${n} ${what}${total > n ? ` here, ${total} in all` : ''}<button data-clear="1">Clear</button>`;
+    } else found = `${f.card ? `${f.card.leaves} leaves · ${f.card.gaps} gaps · grade ${esc(f.card.letter)}` : ''}`;
+    $('found').innerHTML = found;
+    document.querySelectorAll('#lens button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lens === lens));
+    $('lensKey').innerHTML = lensKey(leaves);
+    drawMap();
+  }
+  function drawMap() {
+    const box = $('map');
+    if (!box || !data) return;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const placed = [];
+    (function lay(n, x, y, w, h, d) {
+      if (d) placed.push({ n, x, y, w, h, d });
+      if (!n.children || w < 10 || h < 10) return;
+      const head = d && h > 44 && w > 60 ? (d === 1 ? 28 : 20) : 0, pad = d ? 3 : 0;
+      const kids = n.children.map((c) => ({ n: c, v: leafCount.get(c.uid) })).sort((a, b) => b.v - a.v || weakestFirst(a.n, b.n));
+      squarify(kids, x + pad, y + head + pad, w - 2 * pad, h - head - 2 * pad).forEach((r) => lay(r.n, r.x, r.y, r.w, r.h, d + 1));
+    })(byUid.get(focus), 0, 0, W, H, 0);
+    const dimming = !!(query || filter), lit = new Set();
+    if (dimming) under(focus).filter(hit).forEach((m) => pathTo(m.uid).forEach((p) => lit.add(p.uid)));
+    const seen = new Set();
+    placed.forEach(({ n, x, y, w, h, d }) => {
+      seen.add(n.uid);
+      const branch = !!n.children;
+      let el = tiles.get(n.uid);
+      if (!el || el.tagName !== (branch ? 'DIV' : 'BUTTON')) { el?.remove(); el = document.createElement(branch ? 'div' : 'button'); el.dataset.uid = n.uid; tiles.set(n.uid, el); box.append(el); }
+      if (branch) {
+        el.className = `tm tm-b d${d}`;
+        el.innerHTML = d && h > 44 && w > 60 ? `<button data-zoom="${n.uid}" aria-label="Zoom into ${esc(n.claim)}"><em class="${esc(n.card.letter)}">${esc(n.card.letter)}</em><span>${esc(n.claim)}</span></button>` : '';
+      } else {
+        el.className = ['tm tm-l', lens === 'strength' && n.strength === 'planned' && 'planned', (n.bugs || []).length && 'bug', n.status === 'cut' && 'cut', n.uid === selected && 'sel'].filter(Boolean).join(' ');
+        el.style.setProperty('--c', tileColor(n));
+        const big = w > 180 && h > 90, lines = Math.floor((h - (big ? 16 : 8)) / (big ? 19 : 14));
+        el.classList.toggle('big', big);
+        el.innerHTML = w > 64 && lines >= 1 ? `<span style="-webkit-line-clamp:${lines}">${esc(n.claim)}</span>` : '';
+        el.setAttribute('aria-label', n.claim);
+        x += 1; y += 1; w -= 2; h -= 2;
+      }
+      el.classList.toggle('dim', dimming && !lit.has(n.uid));
+      el.classList.toggle('hit', dimming && !branch && lit.has(n.uid));
+      Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${Math.max(0, w)}px`, height: `${Math.max(0, h)}px`, zIndex: d + (n.uid === selected ? 100 : 0) });
+    });
+    tiles.forEach((el, uid) => { if (!seen.has(uid)) { tiles.delete(uid); el.style.opacity = 0; setTimeout(() => el.remove(), 300); } });
+  }
+  const tip = Object.assign(document.createElement('div'), { className: 'tip', hidden: true });
+  document.body.append(tip);
+  let tipEl = null;
+  function tipHtml(n) {
+    const path = pathTo(n.uid).slice(1, -1).map((p) => esc(clip(p.claim, 24))).join(' › ');
+    if (n.children) return `<small>${path}</small><b>${esc(n.claim)}</b><small><span>Grade ${esc(n.card.letter)}</span><span>${n.card.leaves} leaves</span>${n.card.gaps ? `<span class="bad">${n.card.gaps} gaps</span>` : ''}<span>Click to zoom in</span></small>`;
+    const c = (n.bugs || []).length ? 'gap' : n.strength;
+    return `<small>${path}</small><b>${esc(n.claim)}</b><small><span><i style="--c:${color(c)}"></i>${esc(LABEL[c])}</span>${n.owner ? `<span>${avatar(n.owner.person)} ${ownerName(n.owner)}</span>` : ''}<span>${linked(n)} of ${LINKS.length} links</span>${n.stale ? '<span class="warn">stale</span>' : ''}</small>`;
+  }
+  // Shown only while the pointer is over the tile it came from. A tile can be redrawn or removed under a still pointer, so check every frame.
+  const hideTip = () => { tip.hidden = true; tipEl = null; };
+  function checkTip() {
+    if (tipEl?.isConnected && tipEl.matches(':hover')) return true;
+    hideTip();
+    return false;
+  }
+  const watchTip = () => checkTip() && requestAnimationFrame(watchTip);
+  $('explore').addEventListener('pointermove', (e) => {
+    const t = e.target.closest('.tm-l, [data-zoom]');
+    if (!t) return hideTip();
+    if (t !== tipEl) { const was = tipEl; tipEl = t; tip.innerHTML = tipHtml(byUid.get(t.dataset.zoom || t.dataset.uid)); if (!was) requestAnimationFrame(watchTip); }
+    tip.hidden = false;
+    const x = e.clientX + 16 + tip.offsetWidth > innerWidth ? e.clientX - tip.offsetWidth - 12 : e.clientX + 16;
+    const y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 16;
+    tip.style.left = `${Math.max(8, x)}px`; tip.style.top = `${Math.max(8, y)}px`;
+  });
+  // Leaving the tile hides it at once; the frame check above only covers tiles that move or vanish under a still pointer.
+  $('explore').addEventListener('pointerout', (e) => { if (tipEl && !tipEl.contains(e.relatedTarget)) hideTip(); });
+  function setFocus(uid) { if (uid === focus) return; focus = uid; store.set('focusKey', byUid.get(uid).key); $('explore').scrollTop = 0; }
+
+  // ---------- panel ----------
+  function pathTo(uid) { const out = []; for (let u = uid; u; u = parent.get(u)) out.unshift(byUid.get(u)); return out; }
+  function tags(n) {
+    const out = [`<span class="tag" style="--c:${color(n.strength === 'gap' ? 'gap' : n.children ? n.typical : n.strength)}">${esc(n.children ? 'Mostly ' + LABEL[n.typical].toLowerCase() : LABEL[n.strength])}</span>`];
+    if (n.status !== 'shipped') out.push(`<span class="tag">${esc(n.status)}</span>`);
+    out.push(`<span class="tag" style="--c:${n.grade === 'gap' ? color('gap') : 'var(--muted)'}">grade: ${esc(n.grade)}</span>`);
+    if (n.stale) out.push(`<span class="tag" style="--c:${color('stale')}">stale</span>`);
+    if (n.review && n.review !== 'reviewed') out.push(`<span class="tag" style="--c:${color('stale')}">${esc(n.review)}</span>`);
+    return out.join('');
+  }
+  function cardHtml(card) {
+    const nc = Object.entries(card.notCounted || {}).map(([s, n]) => `${n} ${s}`).join(', ');
+    return `<div class="card"><span class="letter ${esc(card.letter)}">${esc(card.letter)}</span><ul>${card.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${mixBar(card)}
+      <div class="stats"><div><b>${card.leaves}</b>leaves</div><div><b class="${card.bugs ? 'bad' : ''}">${card.bugs}</b>bugs</div><div><b class="${card.gaps ? 'bad' : ''}">${card.gaps}</b>gaps</div><div><b>${data.staleChecked ? card.stale : '-'}</b>stale</div></div>
+      ${nc ? `<div class="hint" style="grid-column:1/-1">Not counted: ${esc(nc)}</div>` : ''}</div>`;
+  }
+  const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : null);
+  const links = (title, list, id) => list?.length ? `<section id="sec-${id}"><h3>${title}</h3><div class="links">${list.map((l) => '<div class="ln">' + (safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>` : `<span>${esc(l.label)}</span>`) + (safeUrl(l.blame) ? ` <a class="blame" href="${esc(l.blame)}" target="_blank" rel="noopener noreferrer">blame</a>` : '') + '</div>').join('')}</div></section>` : '';
+  function renderPanel() {
+    const n = byUid.get(selected);
+    if (!n) return;
+    const crumbs = pathTo(selected).slice(0, -1).map((p) => `<button data-select="${p.uid}">${esc(p.claim.length > 36 ? p.claim.slice(0, 34) + '…' : p.claim)}</button>`).join('<span>›</span>');
+    const facts = [];
+    if (n.enforcedBy) facts.push(['Checked by', ENFORCED[n.enforcedBy] || n.enforcedBy]);
+    const own = owners(n);
+    if (n.verified) facts.push(['Verified', `${n.verified.by}, ${n.verified.date}`]);
+    if (n.reviewed) facts.push(['Definition', `${n.review === 'reviewed' ? 'agreed' : n.review} (${n.reviewed.by}, ${n.reviewed.date})`]);
+    else if (n.review) facts.push(['Definition', n.review]);
+    if (n.basis) facts.push(['Basis', n.basis]);
+    if (n.note) facts.push(['Note', n.note]);
+    if (n.liveFrom) facts.push(['Live from', n.liveFrom]);
+    if (n.ticket) facts.push(['Ticket', n.ticket]);
+    if (n.probe) facts.push(['Probe', n.probe]);
+    if (n.via) facts.push(['Defined in', n.file]);
+    if (n.untracked) facts.push(['Freshness', 'no evidence link, so nothing tracks it']);
+    const bugs = (n.bugs || []).map((b, i) => `<div class="bug"><div>${esc(b.note)}</div><small>${esc(b.by)}, ${esc(b.date)}${b.ticket ? ' · ' + esc(b.ticket) : ''}</small>${data.editable ? `<button class="btn" data-fix="${i + 1}">Mark fixed</button>` : ''}</div>`).join('');
+    const tasks = (n.tasks || []).map((t, i) => `<div class="task"><div><span class="tag" style="--c:${color(TASK_C[t.state])}">${esc(t.ticket ? t.ticket + ' · ' + t.state : t.state)}</span></div>
+      <b>${esc(t.title)}</b><div><small>Done when</small> ${esc(t.doneWhen)}</div><small>${esc(t.by)}, ${esc(t.date)}</small>
+      ${t.state === 'draft' && data.editable ? `<div class="acts">${desk && deskInfo.linear ? `<button class="btn primary" data-file="${i + 1}">File in Linear</button>` : ''}<button class="btn" data-drop="${i + 1}">Drop</button></div>` : ''}</div>`).join('');
+    const drafts = (n.tasks || []).some((t) => t.state === 'draft');
+    const plan = desk && n.strength !== 'unit' ? '<button class="btn" data-plan="1">Ask the keeper to plan this</button>' : '';
+    $('nodePane').innerHTML = `
+      ${crumbs ? `<div class="crumbs">${crumbs}</div>` : ''}
+      <div style="display:grid;gap:8px"><p class="claim">${esc(n.claim)}</p><div class="tags">${tags(n)}</div>
+      <div class="key"><span>${esc(n.key)}</span><button data-copy="${esc(n.key)}">Copy</button></div></div>
+      ${n.children ? '' : hubHtml(n)}
+      ${n.card ? cardHtml(n.card) : ''}
+      ${bugs ? `<section><h3>Open bugs</h3><div style="display:grid;gap:6px">${bugs}</div></section>` : ''}
+      ${tasks || plan ? `<section id="sec-tasks"><h3>Tasks</h3><div style="display:grid;gap:6px">${tasks}${desk && drafts && !deskInfo.linear ? '<p class="hint">Add a Linear key and team to the keeper config to file drafts.</p>' : ''}${plan}</div></section>` : ''}
+      ${n.stale ? `<section><h3>Stale evidence</h3>${n.stale.map((s) => `<p class="hint">${esc(s)}</p>`).join('')}</section>` : ''}
+      ${own.length ? `<section id="sec-owner"><h3>${n.owner || !n.children ? 'Owner' : 'Owners'}</h3><div class="owners">${own.slice(0, 6).map(([o, c]) => `<div><span>${avatar(o.person)}${ownerName(o)}</span><small>${n.children && !n.owner ? `${c} claim${c > 1 ? 's' : ''}` : o.from === 'blame' ? `from git blame, ${esc(o.date)}` : `${esc(o.by)}, ${esc(o.date)}`}</small></div>`).join('')}</div></section>` : ''}
+      ${facts.length ? `<section><h3>Details</h3><dl>${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : ''}
+      ${contextHtml(n.context)}${links('Evidence', n.evidence, 'evidence')}${links('Where we say it', n.source, 'source')}
+      ${data.editable ? actions(n) : ''}`;
+  }
+  // The claim at the center, each kind of link around it: solid when present, dashed when missing.
+  function hubHtml(n) {
+    const W = 360, H = 270, cx = 180, cy = 135, c = (n.bugs || []).length ? 'gap' : n.strength;
+    const nodes = LINKS.map(([k, label, f], i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / LINKS.length; return { k, label, v: f(n), x: cx + 128 * Math.cos(a), y: cy + 84 * Math.sin(a) }; });
+    const face = (d) => (d.k === 'owner' && n.owner
+      ? `<clipPath id="hubav"><circle cx="${d.x}" cy="${d.y}" r="18"/></clipPath><image href="https://github.com/${encodeURIComponent(n.owner.person)}.png?size=64" x="${d.x - 18}" y="${d.y - 18}" width="36" height="36" clip-path="url(#hubav)"/>`
+      : `<text class="v" x="${d.x}" y="${d.y}">${d.v || '–'}</text>`);
+    return `<svg class="hub" viewBox="0 0 ${W} ${H}" style="--c:${color(c)}" role="img" aria-label="What this claim links to">
+      ${nodes.map((d) => `<line class="${d.v ? 'on' : 'off'}" x1="${cx}" y1="${cy}" x2="${d.x}" y2="${d.y}"/>`).join('')}
+      <circle class="core${n.strength === 'planned' ? ' planned' : ''}" cx="${cx}" cy="${cy}" r="26"/>
+      ${nodes.map((d) => `<g data-go="${d.k}" data-label="${d.label}"><title>${esc(d.label)}</title><circle class="n ${d.v ? 'on' : 'off'}" cx="${d.x}" cy="${d.y}" r="21"/>${face(d)}<text class="lbl" x="${d.x}" y="${d.y + (d.y < cy ? -33 : 33)}">${d.label}</text></g>`).join('')}</svg>`;
+  }
+  function row(uid, right, sub) {
+    const n = byUid.get(uid);
+    const tint = n.children ? (n.card.bugs || n.card.gaps ? 'gap' : n.typical) : n.strength;
+    return `<button class="row" data-select="${uid}"><i style="--c:${color(tint)}"></i><span>${esc(n.claim)}</span><small>${esc(right || '')}</small>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>`;
+  }
+  function actions(n) {
+    const leaf = !n.children && n.kind !== 'branch';
+    const me = esc(store.get('me', data.me || ''));
+    const who = `<label>Your name<input name="by" value="${me}" required></label>`;
+    const out = [];
+    out.push(`<details class="act"><summary>Report a bug here</summary><form data-op="bug">
+      <p class="hint">${n.children ? 'Use this when something under this branch is broken and you do not yet know which part.' : 'This leaf turns red until the bug is marked fixed.'}</p>
+      <label>What is broken<textarea name="note" required></textarea></label><label>Ticket (optional)<input name="ticket"></label>${who}<button class="btn primary">File bug</button></form></details>`);
+    if (leaf && n.strength !== 'gap' && !['human', 'integration', 'unit'].includes(n.strength))
+      out.push(`<details class="act"><summary>I checked this myself</summary><form data-op="verify"><p class="hint">Marks it human-verified. It stays below automated checks until a test backs it.</p>${who}<button class="btn primary">Verify</button></form></details>`);
+    if (n.children && n.review !== 'reviewed')
+      out.push(`<details class="act"><summary>Agree to this definition</summary><form data-op="review"><p class="hint">You agree that these ${n.children.length} parts, taken together, make the claim true. Rewording any of them voids this.</p>${who}<button class="btn primary">Agree</button></form></details>`);
+    if (n.uid !== '0')
+      out.push(`<details class="act"><summary>Change status</summary><form data-op="status"><label>Status<select name="status">${['shipped', 'planned', 'proposed', 'cut'].map((s) => `<option ${s === n.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        <label>Note (needed for cut)<input name="note"></label><label>Ticket (optional)<input name="ticket" value="${esc(n.ticket || '')}"></label><button class="btn primary">Save</button></form></details>`);
+    if (n.kind !== 'leaf')
+      out.push(`<details class="act"><summary>Add a part</summary><form data-op="add"><label>Id<input name="id" required pattern="[a-z0-9\\-]+" placeholder="short-kebab-id"></label><label>Claim<input name="claim" required placeholder="One declarative sentence"></label>
+        <label>Status<select name="status"><option>planned</option><option>proposed</option><option>shipped</option></select></label>
+        ${n.children ? '' : '<label>Basis (this node becomes a branch)<input name="basis" required></label>'}
+        <p class="hint">A proposed part does not void the reviewed definition. Any other does.</p><button class="btn primary">Add</button></form></details>`);
+    return `<section><h3>Act on this claim</h3><div style="display:grid;gap:6px">${out.join('')}</div></section>`;
+  }
+  function renderWork() {
+    const q = data.queue || {};
+    const parts = Object.entries(QUEUE).filter(([k]) => q[k]?.length).map(([k, title]) =>
+      `<section><h3>${title} · ${q[k].length}</h3><div class="kids">${q[k].map((i) => row(i.uid, byUid.get(i.uid).key, i.detail)).join('')}</div></section>`);
+    $('workPane').innerHTML = parts.join('') || '<p class="empty">Nothing to do: every claim that counts is backed.</p>';
+    $('tabWork').textContent = `Work · ${Object.values(q).reduce((a, l) => a + l.length, 0)}`;
+  }
+
+  // ---------- interaction ----------
+  // Opening a branch drills into it; opening a leaf shows it among its siblings.
+  function select(uid, { open = false } = {}) {
+    const n = byUid.get(uid);
+    selected = uid; selectedKey = n.key; store.set('selectedKey', selectedKey);
+    if (open) setFocus(n.children ? uid : parent.get(uid));
+    render(); renderPanel(); showTab('node');
+  }
+  const KIND = { linear: 'Linear', notion: 'Notion', slack: 'Slack', discord: 'Discord', pr: 'PR', issue: 'Issue', figma: 'Figma', web: 'Link' };
+  const contextHtml = (list) => list?.length ? `<section id="sec-context"><h3>Context</h3><div class="ctx">${list.map((l) => `<a href="${esc(safeUrl(l.url) || '#')}" target="_blank" rel="noopener noreferrer"><span class="tag">${KIND[l.kind] || 'Link'}</span><span>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}</span></a>`).join('')}</div></section>` : '';
+  function showTab(which) {
+    if (which === 'settings') renderSettings();
+    for (const [tab, pane, name] of [['tabNode', 'nodePane', 'node'], ['tabWork', 'workPane', 'work'], ['tabKeeper', 'keeperPane', 'keeper'], ['tabSettings', 'settingsPane', 'settings']]) {
+      $(tab).setAttribute('aria-selected', which === name); $(pane).hidden = which !== name;
+    }
+  }
+  let toastTimer;
+  function toast(msg, err) {
+    document.querySelector('.toast')?.remove();
+    const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.textContent = msg; el.setAttribute('role', 'status');
+    document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), err ? 7000 : 3000);
+  }
+  async function send(body) {
+    const res = await fetch('api/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const out = await res.json();
+    if (!res.ok) return toast(out.error || 'Not changed', true);
+    toast(out.message); accept(out);
+  }
+
+  $('explore').addEventListener('click', (e) => {
+    if (e.target.closest('[data-work]')) return showTab('work');
+    const person = e.target.closest('[data-owner]');
+    if (person) { filter = `owner:${person.dataset.owner}`; lens = 'owner'; store.set('lens', lens); setMode('explore'); setFocus('0'); return render(); }
+    const fl = e.target.closest('[data-filter]');
+    if (fl) { filter = filter === fl.dataset.filter ? null : fl.dataset.filter; return render(); }
+    const l = e.target.closest('[data-lens]');
+    if (l) { lens = l.dataset.lens; store.set('lens', lens); return render(); }
+    const t = e.target.closest('[data-zoom],[data-uid],[data-focus],[data-clear]'); if (!t) return;
+    if (mode === 'score') { setMode('explore'); return select(t.dataset.uid, { open: true }); }
+    if (t.dataset.clear) { filter = null; query = ''; $('search').value = ''; render(); return; }
+    if (t.dataset.zoom || t.dataset.focus) return select(t.dataset.zoom || t.dataset.focus, { open: true });
+    select(t.dataset.uid);
+  });
+  $('mode').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    if (b.dataset.mode === 'score') { filter = null; query = ''; $('search').value = ''; }
+    setMode(b.dataset.mode); $('explore').scrollTop = 0; render(); });
+  $('explore').addEventListener('keydown', (e) => {
+    if (mode === 'score') { if (e.key === 'Enter' && e.target.dataset.uid) e.target.click(); return; }
+    if (e.target.matches('input, textarea')) return;
+    if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && focus !== '0') { e.preventDefault(); const from = focus; setFocus(parent.get(focus)); select(from); }
+  });
+  document.querySelector('aside').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-select],[data-copy],[data-fix],[data-drop],[data-file],[data-plan],[data-go]');
+    if (!t) return;
+    if (t.dataset.go) {
+      const el = $(`sec-${t.dataset.go === 'tests' ? 'evidence' : t.dataset.go}`);
+      return el ? el.scrollIntoView({ behavior: 'smooth', block: 'start' }) : toast(`No ${t.dataset.label.toLowerCase()} linked yet`);
+    }
+    if (t.dataset.select) select(t.dataset.select, { open: true });
+    if (t.dataset.copy) navigator.clipboard?.writeText(t.dataset.copy).then(() => toast('Copied ' + t.dataset.copy), () => toast('Copy failed', true));
+    if (t.dataset.fix) send({ op: 'fix', node: byUid.get(selected).key, bug: Number(t.dataset.fix) });
+    if (t.dataset.drop) send({ op: 'drop', node: byUid.get(selected).key, task: Number(t.dataset.drop) });
+    if (t.dataset.file) fileTask(t, byUid.get(selected).key, Number(t.dataset.file));
+    if (t.dataset.plan) { const n = byUid.get(selected); ask(`Plan the work for ${n.key} ("${n.claim}"): find what keeps it from holding, check Linear for existing tickets, and draft tasks for the rest.`); }
+  });
+  document.querySelector('aside').addEventListener('submit', (e) => {
+    if (!e.target.dataset.op) return; // the keeper and settings forms handle themselves
+    e.preventDefault();
+    const f = e.target, op = f.dataset.op, fields = Object.fromEntries(new FormData(f));
+    Object.keys(fields).forEach((k) => { if (fields[k] === '') delete fields[k]; });
+    if (fields.by) store.set('me', fields.by);
+    const node = byUid.get(selected).key;
+    if (op === 'add') send({ op, parent: node, ...fields });
+    // A node reached through a ref shows the ref's status, so that is where a status change belongs.
+    else if (op === 'status') send({ op, node: byUid.get(selected).refKey || node, ...fields });
+    else send({ op, node, ...fields });
+  });
+  $('search').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+  $('search').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !query) return;
+    const hit = under('0').filter(matches).sort(weakestFirst)[0];
+    if (!hit) return;
+    query = ''; e.target.value = '';
+    select(hit.uid, { open: true });
+  });
+  $('tabNode').addEventListener('click', () => showTab('node'));
+  $('tabWork').addEventListener('click', () => showTab('work'));
+  $('tabKeeper').addEventListener('click', () => showTab('keeper'));
+
+  // ---------- desktop: keeper and Linear ----------
+  const clean = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  async function fileTask(btn, key, task) {
+    btn.disabled = true; btn.textContent = 'Filing…';
+    try { const issue = await desk.file(key, task); toast(`Filed ${issue.identifier}`); await load(); }
+    catch (e) { toast(clean(e), true); btn.disabled = false; btn.textContent = 'File in Linear'; }
+  }
+  function say(cls, text) {
+    const el = document.createElement('div'); el.className = 'msg ' + cls; el.textContent = text;
+    const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    log.append(el); if (atEnd || cls === 'you') log.scrollTop = log.scrollHeight;
+  }
+  async function ask(text) {
+    if (!desk || !text.trim()) return;
+    showTab('keeper'); say('you', text);
+    try { await desk.send(text); } catch (e) { say('err', clean(e)); }
+  }
+  function busy(on) { $('sendBtn').disabled = on; $('refreshBtn').disabled = on; $('stopBtn').hidden = !on; }
+  function applyInfo(info) {
+    deskInfo = info; busy(info.busy);
+    $('keeperInfo').textContent = `The keeper (${info.model} via ${info.provider === 'openrouter' ? 'OpenRouter' : 'Anthropic'}) grades the tree and drafts tasks. It never changes code or files tickets. ` +
+      (info.linear ? `You file drafts to Linear team ${info.team} from each claim.` : 'Linear is not set up in Settings, so drafts cannot be filed yet.');
+    if (data && !data.problems) renderPanel();
+  }
+  async function renderSettings() {
+    const s = await desk.settings();
+    const field = (label, name, value, extra = '') => `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
+    const browse = (name, value, what, label, extra = '') => `<label>${label}
+      <span style="display:flex;gap:6px"><input name="${name}" value="${esc(value)}" style="flex:1;min-width:0" ${extra}><button class="btn" type="button" data-pick="${what}">Browse</button></span></label>`;
+    const when = s.sync.at ? new Date(s.sync.at).toLocaleTimeString() : null;
+    const syncLine = s.sync.running ? 'Cloning and updating…' : when ? `Updated at ${when}${s.sync.failed.length ? `; ${s.sync.failed.length} failed` : ''}.` : 'Not updated yet.';
+    const failed = s.sync.failed.map((f) => `<p class="hint" style="color:var(--gap)">${esc(f.repo)}: ${esc(f.out.split('\n').pop())}</p>`).join('');
+    const workspace = s.managed
+      ? `<p class="hint">The keeper reads its own clones in <code>${esc(s.repos)}</code>, never your checkouts. The app clones every repo the tree cites from GitHub and keeps each on its default branch.</p>
+        <div style="display:flex;gap:8px;align-items:center"><button class="btn" type="button" id="syncBtn" ${s.sync.running ? 'disabled' : ''}>Update now</button><span class="hint">${esc(syncLine)}</span></div>${failed}
+        <label>Also clone (owner/name, one per line)<textarea name="extraRepos" placeholder="acme/app">${esc(s.extraRepos.join('\n'))}</textarea></label>`
+      : '<p class="hint" style="color:var(--stale)">The keeper reads the folder below, which you manage. Empty it to go back to the app\'s own workspace.</p>';
+    const repos = s.checkouts.length
+      ? s.checkouts.map((c) => `<div class="row" style="cursor:default"><i style="--c:${color(c.tracked ? 'unit' : 'stale')}"></i><span>${esc(c.name)}</span><small>${esc(c.repo || 'no origin')}</small>${!c.repo ? '<span class="sub">No origin remote, so no evidence can point into it.</span>' : c.tracked ? (c.copies ? `<span class="sub">${c.copies === 1 ? '1 other checkout of this repo, such as a worktree, is' : c.copies + ' other checkouts of this repo, such as worktrees, are'} ignored.</span>` : '') : '<span class="sub">No origin/HEAD, so its evidence is never checked for staleness. Run git remote set-head origin -a in it.</span>'}</div>`).join('')
+      : '<p class="hint">No git checkouts in this folder. Evidence links can only point into checkouts that sit directly inside it.</p>';
+    $('settingsPane').innerHTML = `
+      ${s.example ? '<p class="hint" style="color:var(--stale)">This is the example tree. Choose your own below.</p>' : ''}
+      <form id="settingsForm" style="display:grid;gap:10px">
+        <section><h3>Tree</h3>${browse('tree', s.tree, 'tree', "The root's mission.json")}</section>
+        <section><h3>Workspace</h3><div style="display:grid;gap:8px">${workspace}
+          ${browse('repos', s.managed ? '' : s.repos, 'repos', 'Use a folder of my own instead (advanced)', 'placeholder="Empty: the app\'s own workspace"')}</div></section>
+        <section><h3>Repos · ${s.checkouts.filter((c) => c.repo).length}</h3><div class="kids">${repos}</div>
+          <p class="hint" style="margin-top:6px">Claims cite code by repo and commit, and each is compared with its repo's default branch.</p></section>
+        <section><h3>Model</h3><div style="display:grid;gap:8px">
+          <label>Provider<select name="provider">${s.providers.map((p) => `<option value="${p}" ${p === s.provider ? 'selected' : ''}>${p === 'openrouter' ? 'OpenRouter' : 'Anthropic (Claude login or ANTHROPIC_API_KEY)'}</option>`).join('')}</select></label>
+          ${field('Model', 'model', s.model)}
+          ${field('OpenRouter key', 'openrouterKey', '', `type="password" autocomplete="off" placeholder="${s.hasOpenrouterKey ? 'Saved. Type a new one to replace it' : 'sk-or-…'}"`)}</div></section>
+        <section><h3>Linear</h3><div style="display:grid;gap:8px">
+          ${field('API key', 'linearKey', '', `type="password" autocomplete="off" placeholder="${s.hasLinearKey ? 'Saved. Type a new one to replace it' : 'lin_api_…'}"`)}
+          ${field('Team key', 'linearTeam', s.linearTeam, 'placeholder="PE"')}</div></section>
+        <p class="hint">Keys are encrypted with your macOS keychain and never shown again.${s.overridden.length ? ` Set in the environment, so these win over what you save: ${esc(s.overridden.join(', '))}.` : ''}</p>
+        <button class="btn primary">Save</button>
+      </form>`;
+    $('settingsForm').dataset.initial = JSON.stringify({ tree: s.tree, repos: s.managed ? '' : s.repos, extraRepos: s.extraRepos.join('\n'), provider: s.provider, model: s.model, linearTeam: s.linearTeam });
+  }
+  $('settingsPane').addEventListener('click', async (e) => {
+    if (e.target.id === 'syncBtn') { e.target.disabled = true; return desk.syncRepos(); }
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    const path = await desk.pick(b.dataset.pick);
+    if (path) $('settingsForm').elements[b.dataset.pick === 'tree' ? 'tree' : 'repos'].value = path;
+  });
+  $('settingsPane').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, initial = JSON.parse(f.dataset.initial), fields = Object.fromEntries(new FormData(f));
+    // Send only what changed, and keys only when typed, so a blank key field keeps the saved one.
+    const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => (k.endsWith('Key') ? v !== '' : v !== initial[k])));
+    if (!Object.keys(patch).length) return toast('Nothing changed');
+    if ('extraRepos' in patch) patch.extraRepos = patch.extraRepos.split(/\s+/).filter(Boolean);
+    try {
+      const r = await desk.save(patch);
+      if (r.relaunching) return toast('Restarting with the new tree…');
+      applyInfo(r.info); toast('Settings saved'); renderSettings();
+    } catch (err) { toast(clean(err), true); }
+  });
+  if (desk) {
+    $('tabKeeper').hidden = false; $('tabSettings').hidden = false;
+    $('tabSettings').addEventListener('click', () => showTab('settings'));
+    desk.info().then((info) => { applyInfo(info); if (info.example) showTab('settings'); });
+    // A re-render would drop what someone is typing, so only redraw when no field has focus.
+    desk.onWorkspace((ev) => { if (!ev.running) load(); if (!$('settingsPane').hidden && !document.activeElement?.matches('#settingsPane input, #settingsPane textarea')) renderSettings(); });
+    desk.onEvent((ev) => {
+      if (ev.type === 'busy') busy(ev.busy);
+      if (ev.type === 'text') say('keeper', ev.text);
+      if (ev.type === 'tool') say('tool', `${ev.name} ${ev.detail}`);
+      if (ev.type === 'done') say(ev.ok ? 'tool' : 'err', ev.ok ? `Done${ev.cost != null ? ` · $${ev.cost.toFixed(2)}` : ''}` : `Stopped: ${ev.error || 'error'}`);
+    });
+    $('compose').addEventListener('submit', (e) => { e.preventDefault(); const text = $('prompt').value; $('prompt').value = ''; ask(text); });
+    $('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('compose').requestSubmit(); } });
+    $('refreshBtn').addEventListener('click', () => ask('Refresh the tree: fetch every checkout, then work the queue top-down as the tree skill\'s "Keep it alive" says, skipping probes. Report the grade before and after.'));
+    $('stopBtn').addEventListener('click', () => desk.stop());
+    $('resetBtn').addEventListener('click', () => { desk.reset(); $('log').textContent = ''; });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('search').focus(); }
+    if (e.key === 'Escape') {
+      if (!filter && !query && mode === 'explore' && focus !== '0') { const from = focus; setFocus(parent.get(focus)); return select(from); }
+      filter = null; query = ''; $('search').value = ''; render();
+    }
+  });
+
+  load().catch(() => { $('live').classList.add('off'); toast('Could not load the tree. Is tree.py serve running?', true); });
+  setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

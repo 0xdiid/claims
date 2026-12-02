@@ -8,7 +8,7 @@ argument-hint: <claim sentence, or tree file / node id to expand>
 
 A claim is true when its definition is reviewed and every part of that definition is proven. This skill builds that definition one level at a time and grades what the code can back today. Read `schema.md` for the file format and grades, and `diagram.md` for the diagrams, before writing anything.
 
-Trees live in `docs/claims/` of the repo you keep them in, one file per root claim, named for it (`accounting-suite.json`). Edit only tree files: do not change code, commit, or post anywhere.
+Trees live in `docs/claims/` of the repo you keep them in, one file per root claim, named for it (`accounting-suite.json`). When there is a global claim tree (a checkout with `mission.json` at its top; see the `tree` skill), new trees go there instead, under the area they belong to. Edit only tree files: do not change code, commit, or post anywhere.
 
 ## The page is where the person decides
 
@@ -53,6 +53,7 @@ Expand one level per run.
 For each new child that one behavior or one rule can settle, find the evidence. Leave a child that needs its own definition as an open node for a later run, including one that turns out to hold for some of its parts and not others.
 
 - Search the code and its tests. Pin each `evidence` link to the commit you read (`git rev-parse HEAD` in that repo).
+- Set `enforcedBy` to the strongest check you read: `unit` for a test with its collaborators faked, `integration` for one that runs real services, `formal`, `lint`, or `type` for a rule, `agent` when you only read the code. Never set `review` or `verified` yourself: those record what a person checked.
 - `proven` only when you read the assertion or the rule and can link its line. A test that runs the path without asserting the claim is `partial`. So is a guarantee that holds only through a tested function the claim's own code calls.
 - A comment, doc, or one-off agent check with nothing that re-runs it is `asserted`.
 - When the code deliberately does something other than the claim says, grade it `gap` and put what does hold in the note. Do not reword a child to fit the code: propose the new wording to the person and stamp the review again if they agree.
