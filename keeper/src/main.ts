@@ -34,7 +34,7 @@ async function waitUp(origin: string, server: ChildProcess) {
   throw new Error('tree.py serve did not start')
 }
 
-type SettingsPatch = Settings & { openrouterKey?: string; linearKey?: string }
+type SettingsPatch = Settings & { openrouterKey?: string; linearKey?: string; notionKey?: string }
 
 async function start() {
   const load = async () => loadConfig(process.env, CONFIG_DIR, await readSecrets(CONFIG_DIR))
@@ -88,7 +88,7 @@ async function start() {
     })
 
   const info = () => ({ linear: keeper.linear.ready, team: cfg.linear.team ?? null, model: cfg.model, provider: cfg.provider, busy: keeper.busy, example: cfg.example })
-  const overridden = ['CLAIM_TREE', 'CLAIM_REPOS', 'KEEPER_PROVIDER', 'KEEPER_MODEL', 'OPENROUTER_API_KEY', 'LINEAR_API_KEY', 'LINEAR_TEAM'].filter((k) => process.env[k])
+  const overridden = ['CLAIM_TREE', 'CLAIM_REPOS', 'KEEPER_PROVIDER', 'KEEPER_MODEL', 'OPENROUTER_API_KEY', 'LINEAR_API_KEY', 'LINEAR_TEAM', 'NOTION_API_KEY'].filter((k) => process.env[k])
   handle('app:info', info)
   // Keys never go back to the page: only whether one is saved.
   handle('settings:get', async () => ({
@@ -101,6 +101,7 @@ async function start() {
     linearTeam: cfg.linear.team ?? '',
     hasOpenrouterKey: Boolean(cfg.openrouterKey),
     hasLinearKey: Boolean(cfg.linear.apiKey),
+    hasNotionKey: Boolean(cfg.notionKey),
     managed: cfg.managed,
     extraRepos: cfg.extraRepos,
     sync,
@@ -114,19 +115,19 @@ async function start() {
     return r.canceled ? null : r.filePaths[0]
   })
   handle('settings:set', async (raw: SettingsPatch) => {
-    const fields = ['tree', 'repos', 'provider', 'model', 'linearTeam', 'openrouterKey', 'linearKey'] as const
+    const fields = ['tree', 'repos', 'provider', 'model', 'linearTeam', 'openrouterKey', 'linearKey', 'notionKey'] as const
     const patch: SettingsPatch = Object.fromEntries(fields.filter((f) => typeof raw?.[f] === 'string').map((f) => [f, (raw[f] as string).trim()]))
     if (Array.isArray(raw?.extraRepos)) {
       const bad = raw.extraRepos.find((r) => typeof r !== 'string' || !REPO.test(r))
       if (bad !== undefined) throw new Error(`${bad} is not owner/name`)
       patch.extraRepos = raw.extraRepos
     }
-    const { openrouterKey, linearKey, ...rest } = patch
+    const { openrouterKey, linearKey, notionKey, ...rest } = patch
     // A bad path here would stop the next launch before any window opens, so check it first.
     if (rest.tree && !(existsSync(rest.tree) && statSync(rest.tree).isFile())) throw new Error(`${rest.tree} is not a file`)
     if (rest.repos && !(existsSync(rest.repos) && statSync(rest.repos).isDirectory())) throw new Error(`${rest.repos} is not a folder`)
     if (rest.provider && !PROVIDERS.includes(rest.provider as Provider)) throw new Error('Unknown provider')
-    if (openrouterKey !== undefined || linearKey !== undefined) await writeSecrets(CONFIG_DIR, { openrouterKey, linearKey })
+    if (openrouterKey !== undefined || linearKey !== undefined || notionKey !== undefined) await writeSecrets(CONFIG_DIR, { openrouterKey, linearKey, notionKey })
     // An empty workspace folder means the app's own one again.
     const moved = (rest.tree && rest.tree !== cfg.tree) || (rest.repos !== undefined && (rest.repos || null) !== (cfg.managed ? null : cfg.repos))
     writeSettings(rest)

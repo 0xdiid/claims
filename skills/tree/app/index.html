@@ -13,7 +13,7 @@
   --bg: #f3eee3; --bg-deep: #e9e2d2; --panel: #f8f4ea; --raise: #fffdf7; --line: #d9d0bd; --line-soft: #e6dfcf;
   --fg: #1f1c17; --muted: #6f6758; --faint: #a39a87;
   --accent: #1f1c17; --accent-fg: #f8f4ea; --accent-soft: #e4dccb;
-  --planned: #9a9282; --agent: #7b5cd6; --human: #2f74c0; --integration: #0f8a7a; --unit: #b07d0c; --gap: #d6402f; --stale: #c4661f;
+  --planned: #9a9282; --agent: #7b5cd6; --human: #2f74c0; --integration: #0f8a7a; --unit: #b07d0c; --gap: #d6402f; --stale: #c4661f; --dark: #cfc6b2;
   --gap-soft: #f7dcd4; --stale-soft: #f5e2cc; --ok-soft: #efe2bd;
   --grid: rgba(31, 28, 23, .07); --grain: .05;
   --serif: "Instrument Serif", "Iowan Old Style", "Charter", Georgia, serif;
@@ -26,7 +26,7 @@
     --bg: #0a0c12; --bg-deep: #05060a; --panel: #0e1119; --raise: #141826; --line: #232a3b; --line-soft: #1a2030;
     --fg: #ece6d6; --muted: #8e93a3; --faint: #565d70;
     --accent: #ece6d6; --accent-fg: #0a0c12; --accent-soft: #1c2131;
-    --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a;
+    --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a; --dark: #1e2433;
     --gap-soft: #2c1416; --stale-soft: #2c1d10; --ok-soft: #2a230f;
     --grid: rgba(180, 196, 255, .07); --grain: .07;
     color-scheme: dark;
@@ -36,7 +36,7 @@
   --bg: #0a0c12; --bg-deep: #05060a; --panel: #0e1119; --raise: #141826; --line: #232a3b; --line-soft: #1a2030;
   --fg: #ece6d6; --muted: #8e93a3; --faint: #565d70;
   --accent: #ece6d6; --accent-fg: #0a0c12; --accent-soft: #1c2131;
-  --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a;
+  --planned: #5d6475; --agent: #a993ff; --human: #7cc0ff; --integration: #4fe0c6; --unit: #f4c752; --gap: #ff6a57; --stale: #f0954a; --dark: #1e2433;
   --gap-soft: #2c1416; --stale-soft: #2c1d10; --ok-soft: #2a230f;
   --grid: rgba(180, 196, 255, .07); --grain: .07;
   color-scheme: dark;
@@ -172,6 +172,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0
 .tm-l.bug::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg) 45%, transparent) 5px 7px); }
 .tm-l.cut { opacity: .3; }
 .tm.dim { opacity: .14; }
+.tm-l.code { font: 500 10px/1.2 var(--mono); padding: 3px 5px; }
+.tm-l.code span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-l.dark { color: var(--faint); }
+#cmap { position: relative; min-height: 0; border-radius: 8px; }
+.tm-b > button em.pct { color: var(--muted); }
 .tm-l.hit { outline: 2px solid var(--fg); z-index: 2; }
 .tm-l span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .tip { position: fixed; z-index: 40; pointer-events: none; max-width: 320px; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); font-size: 13px; display: grid; gap: 6px; }
@@ -412,7 +417,7 @@ form textarea { min-height: 64px; resize: vertical; }
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="13" height="22" rx="2" fill="var(--integration)"/><rect x="16" y="1" width="7" height="9" rx="2" fill="var(--unit)"/><rect x="16" y="12" width="7" height="5" rx="1.5" fill="var(--agent)"/><rect x="16" y="19" width="7" height="4" rx="1.5" fill="var(--gap)"/></svg><span>Claim Tree</span></div>
-  <nav class="nav" id="mode" aria-label="View"><button data-mode="score">Scorecard</button><button data-mode="explore">Explore</button></nav>
+  <nav class="nav" id="mode" aria-label="View"><button data-mode="score">Scorecard</button><button data-mode="explore">Explore</button><button data-mode="code">Code</button></nav>
   <div class="tools">
     <label class="find"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><input type="search" id="search" placeholder="Search claims" aria-label="Search claims"><kbd>/</kbd></label>
     <span class="status" title="Watching the tree files for changes"><span class="live" id="live"></span><span id="liveText">Live</span></span>
@@ -480,6 +485,7 @@ form textarea { min-height: 64px; resize: vertical; }
     (function index(n, p) { byUid.set(n.uid, n); if (p) parent.set(n.uid, p.uid); (n.children || []).forEach((c) => index(c, n)); })(data.tree, null);
     leafCount = new Map();
     (function count(n) { const v = n.children ? n.children.reduce((a, c) => a + count(c), 0) : 1; leafCount.set(n.uid, Math.max(v, 1)); return v; })(data.tree);
+    indexCode();
     selected = [...byUid.values()].find((n) => n.key === selectedKey)?.uid ?? '0';
     focus = [...byUid.values()].find((n) => n.key === focusKey && n.children)?.uid ?? '0';
     document.title = 'Claim Tree';
@@ -509,8 +515,9 @@ form textarea { min-height: 64px; resize: vertical; }
   // ---------- explorer ----------
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
   const bugCount = (n) => (n.children ? n.card.bugs : (n.bugs || []).length);
-  // Lower is weaker. A branch uses its card's average (0 planned ... 4 unit) less a share for its gaps.
-  const health = (n) => (n.children ? (n.card.average ?? 0) - (4 * n.card.gaps) / (n.card.leaves || 1) : n.strength === 'gap' ? -1 : STRENGTHS.indexOf(n.strength));
+  // Lower is weaker: a branch's card score, or a leaf's own weight. Mirrors WEIGHT in tree.py.
+  const WEIGHT = { planned: 0, agent: 0.7, human: 0.8, integration: 0.95, unit: 1, gap: 0 };
+  const health = (n) => (n.children ? n.card.score ?? 0 : WEIGHT[n.strength] ?? 0);
   const weakestFirst = (a, b) => bugCount(b) - bugCount(a) || health(a) - health(b);
   // A leaf's owner is its own; a branch's are its leaves' owners, most claims first.
   function owners(n) {
@@ -626,6 +633,7 @@ form textarea { min-height: 64px; resize: vertical; }
     if (query || filter) setMode('explore');
     document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
     if (mode === 'score') return renderScore();
+    if (mode === 'code') return renderCode();
     renderMap();
   }
 
@@ -737,6 +745,126 @@ form textarea { min-height: 64px; resize: vertical; }
     });
     tiles.forEach((el, uid) => { if (!seen.has(uid)) { tiles.delete(uid); el.style.opacity = 0; setTimeout(() => el.remove(), 300); } });
   }
+  // ---------- the code map: every file, sized by lines, colored by the strongest claim that cites it ----------
+  let codeRoot = null, codeFocus = store.get('codeFocus', ''), codeFilter = null;
+  const codeIndex = new Map(), codeTiles = new Map();
+  const RANK = ['gap', ...STRENGTHS];
+  const leafColor = (n) => ((n.bugs || []).length ? 'gap' : n.strength);
+  // The nearest folder above that the map has: a repo id like org/name has a slash of its own, and folded folders skip levels.
+  const upOf = (id) => { let u = id; do { u = u.includes('/') ? u.slice(0, u.lastIndexOf('/')) : ''; } while (u && !codeIndex.has(u)); return u; };
+  function indexCode() {
+    codeIndex.clear(); codeRoot = null;
+    if (!data.coverage) return;
+    const citers = new Map(), at = (k) => citers.get(k) || citers.set(k, []).get(k);
+    under('0').filter((n) => !n.children).forEach((n) => (n.evidence || []).forEach((e) => {
+      const m = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/[^/]+\/([^#]+)/.exec(e.url || '');
+      if (m && !at(`${m[1].toLowerCase()}/${m[2]}`).includes(n)) at(`${m[1].toLowerCase()}/${m[2]}`).push(n);
+    }));
+    const node = (id, name) => { const n = { id, name, lines: 0, cited: 0, kids: [] }; codeIndex.set(id, n); return n; };
+    codeRoot = node('', 'All code');
+    data.coverage.repos.forEach((r) => {
+      const slug = r.repo.toLowerCase(), viaTest = {};
+      Object.entries(r.tests).forEach(([t, src]) => { viaTest[src] = [...(viaTest[src] || []), ...(citers.get(`${slug}/${t}`) || [])]; });
+      r.paths.forEach(([path, lines]) => {
+        const claims = [...new Set([...(citers.get(`${slug}/${path}`) || []), ...(viaTest[path] || [])])];
+        const best = claims.reduce((b, n) => (RANK.indexOf(leafColor(n)) > RANK.indexOf(b) ? leafColor(n) : b), 'gap');
+        let dir = codeRoot;
+        [r.repo, ...path.split('/')].forEach((part, i, all) => {
+          const id = all.slice(0, i + 1).join('/');
+          dir.lines += lines; dir.cited += claims.length ? lines : 0;
+          let next = codeIndex.get(id);
+          if (!next) { next = node(id, part); dir.kids.push(next); }
+          if (i === all.length - 1) Object.assign(next, { lines, cited: claims.length ? lines : 0, file: { repo: r.repo, path, claims, best, test: !citers.get(`${slug}/${path}`) && claims.length > 0 } });
+          dir = next;
+        });
+      });
+    });
+    // A folder with one child folder reads better as one tile: src › api › public.
+    (function fold(n) {
+      n.kids.forEach(fold);
+      if (n.id && !n.file && n.kids.length === 1 && !n.kids[0].file) { const k = n.kids[0]; codeIndex.delete(n.id); n.name += `/${k.name}`; n.kids = k.kids; n.id = k.id; codeIndex.set(n.id, n); }
+    })(codeRoot);
+    if (!codeIndex.has(codeFocus)) codeFocus = '';
+  }
+  const codeLit = (n) => (codeFilter === 'dark' ? !n.cited : codeFilter === 'cited' ? n.cited > 0 : true);
+  function zoomCode(id) { codeFocus = id; store.set('codeFocus', id); hideTip(); renderCode(); }
+  function renderCode() {
+    const ex = $('explore');
+    if (!codeRoot) { ex.classList.remove('mapmode'); ex.innerHTML = '<div class="score"><p class="hint">The code map needs the checkouts: serve the tree with --repos.</p></div>'; return; }
+    if (!$('cmap')) {
+      ex.classList.add('mapmode');
+      ex.innerHTML = `<div class="mapbar"><div class="crumbs" id="codeCrumbs"></div><span class="found" id="codeFound"></span><div class="lenskey" id="codeKey"></div></div><div id="cmap"></div>`;
+      codeTiles.clear();
+      new ResizeObserver(() => mode === 'code' && drawCode()).observe($('cmap'));
+    }
+    const f = codeIndex.get(codeFocus), path = [];
+    for (let id = codeFocus; id; id = upOf(id)) path.unshift(codeIndex.get(id));
+    $('codeCrumbs').innerHTML = [codeRoot, ...path].map((n, i, all) => (i === all.length - 1 ? `<b>${esc(n.name)}</b>` : `<button data-czoom="${esc(n.id)}">${esc(n.name)}</button><span>›</span>`)).join('');
+    const files = []; (function walk(n) { n.file ? files.push(n) : n.kids.forEach(walk); })(f);
+    const dark = files.filter((n) => !n.cited);
+    $('codeFound').innerHTML = `${share(f.cited, f.lines)}% of ${num(f.lines)} lines cited · ${dark.length} of ${files.length} files no claim cites`;
+    const count = (s) => files.filter((n) => n.cited && n.file.best === s).length;
+    const fkey = (id, c, label) => `<button class="lk" data-cfilter="${id}" aria-pressed="${codeFilter === id}" title="Show only these"><i style="--c:${c}"></i>${label}</button>`;
+    $('codeKey').innerHTML = fkey('dark', 'var(--dark)', `No claim · ${dark.length}`) + fkey('cited', 'var(--integration)', `Cited · ${files.length - dark.length}`)
+      + `<span>Strongest claim:</span>` + RANK.slice().reverse().filter(count).map((s) => `<span><i style="--c:${color(s)}"></i>${LABEL[s].replace(' or bug', '')} · ${count(s)}</span>`).join('');
+    drawCode();
+  }
+  function drawCode() {
+    const box = $('cmap');
+    if (!box || !codeRoot) return;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const placed = [];
+    (function lay(n, x, y, w, h, d) {
+      // A folder too small to open shows as one tile, shaded by how much of it is cited.
+      const open = n.kids.length && w >= 24 && h >= 24;
+      if (d) placed.push({ n, x, y, w, h, d, open });
+      if (!open) return;
+      const head = d && h > 40 && w > 50 ? (d === 1 ? 26 : 18) : 0, pad = d ? 2 : 0;
+      squarify(n.kids.map((k) => ({ n: k, v: k.lines })).sort((a, b) => b.v - a.v), x + pad, y + head + pad, w - 2 * pad, h - head - 2 * pad).forEach((r) => lay(r.n, r.x, r.y, r.w, r.h, d + 1));
+    })(codeIndex.get(codeFocus), 0, 0, W, H, 0);
+    const seen = new Set();
+    placed.forEach(({ n, x, y, w, h, d, open }) => {
+      seen.add(n.id);
+      let el = codeTiles.get(n.id);
+      if (!el || el.tagName !== (open ? 'DIV' : 'BUTTON')) { el?.remove(); el = document.createElement(open ? 'div' : 'button'); codeTiles.set(n.id, el); box.append(el); }
+      if (open) {
+        el.className = `tm tm-b d${d}`;
+        el.innerHTML = h > 40 && w > 50 ? `<button data-czoom="${esc(n.id)}" data-cpath="${esc(n.id)}"><em class="pct">${share(n.cited, n.lines)}%</em><span>${esc(n.name)}</span></button>` : '';
+      } else {
+        el.className = `tm tm-l code${n.cited ? '' : ' dark'}`;
+        el.dataset.cpath = n.id;
+        el.style.setProperty('--c', n.file ? (n.cited ? color(n.file.best) : 'var(--dark)') : `color-mix(in oklab, var(--integration) ${share(n.cited, n.lines)}%, var(--dark))`);
+        el.innerHTML = w > 56 && h > 18 ? `<span>${esc(n.name)}${n.file ? '' : '/'}</span>` : '';
+        x += 1; y += 1; w -= 2; h -= 2;
+      }
+      el.classList.toggle('dim', !!codeFilter && !codeLit(n));
+      Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${Math.max(0, w)}px`, height: `${Math.max(0, h)}px`, zIndex: d });
+    });
+    codeTiles.forEach((el, id) => { if (!seen.has(id)) { codeTiles.delete(id); el.remove(); } });
+  }
+  function codeTip(id) {
+    const n = codeIndex.get(id);
+    if (!n) return '';
+    const head = `<small>${esc(id.slice(0, -n.name.length - 1).replaceAll('/', ' › '))}</small><b>${esc(n.name)}</b>`;
+    if (!n.file) return `${head}<small><span>${num(n.lines)} lines</span><span>${share(n.cited, n.lines)}% cited</span><span>Click to zoom in</span></small>`;
+    const claims = n.file.claims;
+    if (!claims.length) return `${head}<small><span>${num(n.lines)} lines</span><span class="bad">No claim cites this file</span><span>Click to open on GitHub</span></small>`;
+    return `${head}<small><span>${num(n.lines)} lines</span>${n.file.test ? '<span>cited through its test</span>' : ''}<span>Click to open the claim</span></small>`
+      + claims.slice(0, 4).map((c) => `<small><span><i style="--c:${color(leafColor(c))}"></i>${esc(clip(c.claim, 70))}</span></small>`).join('') + (claims.length > 4 ? `<small>and ${claims.length - 4} more</small>` : '');
+  }
+  function codeClick(e) {
+    const fl = e.target.closest('[data-cfilter]');
+    if (fl) { codeFilter = codeFilter === fl.dataset.cfilter ? null : fl.dataset.cfilter; return renderCode(); }
+    const z = e.target.closest('[data-czoom]');
+    if (z) return zoomCode(z.dataset.czoom);
+    const t = e.target.closest('[data-cpath]'), n = t && codeIndex.get(t.dataset.cpath);
+    if (!n) return;
+    if (!n.file) return zoomCode(n.id);
+    const best = n.file.claims.slice().sort((a, b) => RANK.indexOf(leafColor(b)) - RANK.indexOf(leafColor(a)))[0];
+    if (!best) return window.open(`https://github.com/${n.file.repo}/blob/HEAD/${n.file.path}`, '_blank', 'noopener');
+    setMode('explore'); render(); select(best.uid, { open: true });
+  }
   const tip = Object.assign(document.createElement('div'), { className: 'tip', hidden: true });
   document.body.append(tip);
   let tipEl = null;
@@ -755,9 +883,9 @@ form textarea { min-height: 64px; resize: vertical; }
   }
   const watchTip = () => checkTip() && requestAnimationFrame(watchTip);
   $('explore').addEventListener('pointermove', (e) => {
-    const t = e.target.closest('.tm-l, [data-zoom]');
+    const t = e.target.closest('[data-cpath], .tm-l, [data-zoom]');
     if (!t) return hideTip();
-    if (t !== tipEl) { const was = tipEl; tipEl = t; tip.innerHTML = tipHtml(byUid.get(t.dataset.zoom || t.dataset.uid)); if (!was) requestAnimationFrame(watchTip); }
+    if (t !== tipEl) { const was = tipEl; tipEl = t; tip.innerHTML = t.dataset.cpath != null ? codeTip(t.dataset.cpath) : tipHtml(byUid.get(t.dataset.zoom || t.dataset.uid)); if (!was) requestAnimationFrame(watchTip); }
     tip.hidden = false;
     const x = e.clientX + 16 + tip.offsetWidth > innerWidth ? e.clientX - tip.offsetWidth - 12 : e.clientX + 16;
     const y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 16;
@@ -900,6 +1028,7 @@ form textarea { min-height: 64px; resize: vertical; }
   }
 
   $('explore').addEventListener('click', (e) => {
+    if (mode === 'code') return codeClick(e);
     if (e.target.closest('[data-work]')) return showTab('work');
     const person = e.target.closest('[data-owner]');
     if (person) { filter = `owner:${person.dataset.owner}`; lens = 'owner'; store.set('lens', lens); setMode('explore'); setFocus('0'); return render(); }
@@ -920,6 +1049,7 @@ form textarea { min-height: 64px; resize: vertical; }
   $('explore').addEventListener('keydown', (e) => {
     if (mode === 'score') { if (e.key === 'Enter' && e.target.dataset.uid) e.target.click(); return; }
     if (e.target.matches('input, textarea')) return;
+    if (mode === 'code') { if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && codeFocus) { e.preventDefault(); zoomCode(upOf(codeFocus)); } return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && focus !== '0') { e.preventDefault(); const from = focus; setFocus(parent.get(focus)); select(from); }
   });
   document.querySelector('aside').addEventListener('click', (e) => {
@@ -1015,6 +1145,9 @@ form textarea { min-height: 64px; resize: vertical; }
         <section><h3>Linear</h3><div style="display:grid;gap:8px">
           ${field('API key', 'linearKey', '', `type="password" autocomplete="off" placeholder="${s.hasLinearKey ? 'Saved. Type a new one to replace it' : 'lin_api_…'}"`)}
           ${field('Team key', 'linearTeam', s.linearTeam, 'placeholder="PE"')}</div></section>
+        <section><h3>Notion</h3><div style="display:grid;gap:8px">
+          ${field('Integration key', 'notionKey', '', `type="password" autocomplete="off" placeholder="${s.hasNotionKey ? 'Saved. Type a new one to replace it' : 'ntn_…'}"`)}
+          <p class="hint">Read only. The keeper sees only pages shared with the integration.</p></div></section>
         <p class="hint">Keys are encrypted with your macOS keychain and never shown again.${s.overridden.length ? ` Set in the environment, so these win over what you save: ${esc(s.overridden.join(', '))}.` : ''}</p>
         <button class="btn primary">Save</button>
       </form>`;
@@ -1060,6 +1193,7 @@ form textarea { min-height: 64px; resize: vertical; }
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('search').focus(); }
     if (e.key === 'Escape') {
+      if (mode === 'code' && codeFocus) return zoomCode(upOf(codeFocus));
       if (!filter && !query && mode === 'explore' && focus !== '0') { const from = focus; setFocus(parent.get(focus)); return select(from); }
       filter = null; query = ''; $('search').value = ''; render();
     }

@@ -8,7 +8,7 @@ export const PROVIDERS: Provider[] = ['openrouter', 'anthropic']
 export const DEFAULT_MODEL: Record<Provider, string> = { openrouter: 'anthropic/claude-opus-5.5', anthropic: 'claude-opus-5-5' }
 export const EXAMPLE_TREE = join(CLAIMS, 'skills', 'tree', 'example', 'mission.json')
 
-export type Secrets = { openrouterKey?: string; linearKey?: string }
+export type Secrets = { openrouterKey?: string; linearKey?: string; notionKey?: string }
 // What lives in config.json. Keys are kept apart, encrypted by the app.
 // repos: a folder of checkouts to use instead of the app's own workspace. extraRepos: owner/name to clone beyond what the tree cites.
 export type Settings = { tree?: string; repos?: string; extraRepos?: string[]; provider?: Provider; model?: string; linearTeam?: string }
@@ -24,6 +24,7 @@ export type Config = {
   model: string
   openrouterKey?: string
   linear: { apiKey?: string; team?: string }
+  notionKey?: string
 }
 
 export const CONFIG_DIR = join(homedir(), '.config', 'claim-keeper')
@@ -64,6 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, dir = CONFIG_DI
     model: env.KEEPER_MODEL ?? s.model ?? DEFAULT_MODEL[provider],
     openrouterKey: env.OPENROUTER_API_KEY ?? secrets.openrouterKey,
     linear: { apiKey: env.LINEAR_API_KEY ?? secrets.linearKey, team: env.LINEAR_TEAM ?? s.linearTeam },
+    notionKey: env.NOTION_API_KEY ?? secrets.notionKey,
   }
 }
 

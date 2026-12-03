@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config.js'
 import { keeperTools } from '../src/keeper.js'
 import { Linear } from '../src/linear.js'
+import { pageId } from '../src/notion.js'
 import { CLAIMS } from '../src/tree.js'
 
 const ws = mkdtempSync(join(tmpdir(), 'keeper-tools-'))
@@ -27,7 +28,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 
 describe('keeper tools', () => {
   it('has no tool that files a ticket, writes code, or runs a shell', () => {
-    expect(Object.keys(tools).sort()).toEqual(['add_part', 'attach_ticket', 'blame', 'card', 'check', 'draft_task', 'drop_task', 'fetch', 'git', 'linear_issue', 'linear_search', 'link_context', 'set_owner', 'set_status'])
+    expect(Object.keys(tools).sort()).toEqual(['add_part', 'attach_ticket', 'blame', 'card', 'check', 'draft_task', 'drop_task', 'fetch', 'git', 'linear_issue', 'linear_search', 'link_context', 'notion_page', 'notion_search', 'owners_from_blame', 'set_owner', 'set_status'])
   })
 
   it('grades and checks the tree', async () => {
@@ -54,5 +55,12 @@ describe('keeper tools', () => {
 
   it('reports Linear as not set up instead of failing silently', async () => {
     expect((await call('linear_search', 'link_context', { query: 'x' })).text).toMatch(/No Linear key/)
+  })
+
+  it('reports Notion as not set up, and reads page ids from URLs', async () => {
+    expect((await call('notion_search', { query: 'x' })).text).toMatch(/No Notion key/)
+    expect(pageId('https://app.notion.com/p/Some-PRD-0123456789abcdef0123456789abcdef')).toBe('0123456789abcdef0123456789abcdef')
+    expect(pageId('01234567-89ab-cdef-0123-456789abcdef')).toBe('0123456789abcdef0123456789abcdef')
+    expect(() => pageId('not-a-page')).toThrow(/not a Notion page/)
   })
 })

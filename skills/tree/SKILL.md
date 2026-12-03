@@ -66,6 +66,7 @@ python3 tree.py link TREE NODE --url URL --label TEXT [--note TEXT]       # cont
 python3 tree.py unlink TREE NODE --url URL
 python3 tree.py blame TREE --repos DIR [--node NODE]                       # who wrote each cited line, and the suggested owner
 python3 tree.py own TREE NODE --person LOGIN --by NAME [--from blame]     # set an owner, by GitHub login
+python3 tree.py own-blame TREE --repos DIR --by NAME                      # every unowned leaf gets the owner blame suggests
 python3 tree.py people TREE --active EMAILS                               # record who Linear lists as active
 python3 tree.py drop TREE NODE --task N                                   # remove a draft
 python3 tree.py track TREE NODE --task N --state S [--ticket ID]          # the app records a filed ticket
@@ -90,13 +91,14 @@ To bring an existing tree (from a code repo's `docs/claims/`, or a new one from 
 1. Move the file into its area's folder. Fix the paths of any refs inside it.
 2. `tree.py add TREE <area> <id> --claim "<its root claim>" --ref <area>/<file>.json`. Adding a part voids the area's review unless the part is `proposed`, so ask the person to agree again.
 3. Check the whole tree: `python3 ../claim/check.py mission.json`.
+4. Give its leaves owners: `tree.py own-blame mission.json --repos DIR --by NAME`. A leaf that cites code is owned by whoever wrote the most of it.
 
 ## Grade it
 
 `tree.py card TREE --repos DIR` prints a letter for the tree, or with `--node` for any branch, and the reasons for it:
 
-- The base letter comes from the average strength of the leaves that count (planned 0 up to unit 4): A from 3.5, B from 2.75, C from 2, D from 1.
-- An open bug caps it at D, a gap at C, and a branch whose definition nobody agreed to at B. So does stale evidence on more than a quarter of the tracked leaves.
+- Each leaf that counts scores by strength: unit or formal 1, integration 0.95, human-verified 0.8, agent-verified 0.7, and a gap or open leaf 0. The tree's score is their mean: A from 90%, B from 80%, C from 70%, D from 60%.
+- An open bug caps it at D. A branch whose definition nobody agreed to caps it at B, and so does stale evidence on more than a quarter of the tracked leaves.
 - When more than half the leaves rest only on an agent's or a person's read, the card says so: the tree leans on checks nothing repeats.
 
 Below the card is the work queue: bugs, gaps, definitions not reviewed, stale evidence, open leaves, and agent-only leaves. Only claims that count are listed. A `planned` area is graded on its own card and left out of its parent's.
@@ -110,7 +112,8 @@ When asked to refresh the tree, or before reporting its grade:
 3. For each agent-only leaf, look for a test that asserts it. If you find one, raise it to `unit` or `integration` with the link. If you do not, leave it and say so.
 4. For each open leaf, grade it the way `claim` step 3 does.
 5. Run `python3 ../claim/check.py mission.json --probe` to re-run probes. A failed probe is a gap for that run: report it, and leave filing it as a bug to the person.
-6. Report the letter before and after, and what moved it.
+6. Run `own-blame` so every new or regraded leaf has an owner.
+7. Report the letter before and after, and what moved it.
 
 ## Connect the dots
 
@@ -129,6 +132,8 @@ The tree is the company's memory: what we promised, why, and what proves it. A c
 ## The explorer
 
 `tree.py serve TREE --repos DIR` serves it at `http://127.0.0.1:4747`. It reads the tree files and checks them for changes every two seconds, so edits by an agent show up while it is open. A person can file and clear bugs, verify a leaf, agree to a definition, change a status, and add a part. Each one runs the same command as above and changes the JSON, which they commit as usual. It binds to localhost only and accepts edits only from its own page.
+
+Its Code view maps the code itself: every product file in the cited repos, sized by lines and colored by the strongest claim that cites it (directly or through its test). Gray files are code no claim covers. Use it to find where to write claims next.
 
 When the person asks to see the tree, start it in the background and give them the link. Do not commit anything for them.
 

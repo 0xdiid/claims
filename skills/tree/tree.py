@@ -22,6 +22,7 @@ stale evidence shows. Every edit re-checks TREE and is undone if it adds a probl
 """
 import argparse
 import collections
+import concurrent.futures
 import contextlib
 import datetime
 import fcntl
@@ -47,8 +48,9 @@ LABELS = {
     "unit": "unit tested or formally verified",
     "gap": "gap or bug",
 }
-# Average strength over the leaves that count (planned 0 ... unit 4) sets the base letter.
-LETTERS = (("A", 3.5), ("B", 2.75), ("C", 2.0), ("D", 1.0), ("F", 0.0))
+# What each leaf scores toward its tree's grade. The score is the mean over the leaves that count.
+WEIGHT = {"planned": 0.0, "agent": 0.7, "human": 0.8, "integration": 0.95, "unit": 1.0, "gap": 0.0}
+LETTERS = (("A", 0.9), ("B", 0.8), ("C", 0.7), ("D", 0.6), ("F", 0.0))
 # Above this share of tracked leaves going stale, the letter caps at B.
 STALE_SHARE = 0.25
 # Above this share of leaves resting on an agent's or a person's read, the card says so.
@@ -129,17 +131,15 @@ class Stats:
         }
         if not leaves:
             return {**out, "letter": "-", "reasons": ["Nothing counted yet."]}
-        graded = [C.STRENGTHS.index(s) for s in mix.elements() if s != "gap"]
-        avg = sum(graded) / len(graded) if graded else 0.0
-        letter = next(l for l, floor in LETTERS if avg >= floor)
+        score = sum(WEIGHT[s] for s in mix.elements()) / leaves
+        letter = next(l for l, floor in LETTERS if score >= floor)
         typical = median(mix)
-        reasons = [f"Average strength {avg:.1f} of 4: the typical leaf is {LABELS[typical]}."]
+        reasons = [f"Score {score:.0%}: the typical leaf is {LABELS[typical]}."]
         informal = mix["agent"] + mix["human"]
         if informal / leaves > INFORMAL_SHARE:
             reasons.append(f"{round(100 * informal / leaves)}% of leaves rest on an agent's or a person's read, with nothing re-checking them.")
         caps = (
             ("D", bugs, f"{plural(bugs, 'open bug')}"),
-            ("C", gaps, f"{plural(gaps, 'gap')}"),
             ("B", unreviewed, f"{plural(unreviewed, 'branch', 'branches')} not reviewed"),
             ("B", tracked and stale / tracked > STALE_SHARE, f"{plural(stale, 'stale leaf', 'stale leaves')} of {tracked} tracked"),
         )
@@ -147,7 +147,7 @@ class Stats:
             if hit:
                 reasons.append(f"{text} caps it at {cap}." if cap >= letter else f"{text}.")
                 letter = max(letter, cap)
-        return {**out, "letter": letter, "reasons": reasons, "average": round(avg, 2), "typical": typical}
+        return {**out, "letter": letter, "reasons": reasons, "score": round(score, 3), "typical": typical}
 
 
 def median(mix):
@@ -355,7 +355,8 @@ def coverage(trees, checkouts, top=6):
         if not files:
             continue
         paths = cited[slug.lower()]
-        hit = (paths | {tested_file(p, files) for p in paths}) & files.keys()
+        tests = {p: t for p in paths if (t := tested_file(p, files))}
+        hit = (paths | set(tests.values())) & files.keys()
         dirs = collections.defaultdict(lambda: [0, 0])
         for path, n in files.items():
             d = dirs["/".join(path.split("/")[:2]) if path.count("/") > 1 else path.split("/")[0] if "/" in path else "."]
@@ -368,6 +369,9 @@ def coverage(trees, checkouts, top=6):
             "lines": sum(files.values()), "cited": sum(files[p] for p in hit),
             "dirs": [{"dir": k, "lines": v[0], "cited": v[1]} for k, v in sorted(dirs.items(), key=lambda kv: kv[1][1] - kv[1][0])[:top]],
             "biggest": [{"path": p, "lines": n} for n, p in uncited[:top]],
+            # Every file, for the code map. tests: a cited test file and the source file it covers.
+            "paths": sorted([p, n] for p, n in files.items()),
+            "tests": tests,
         })
     repos.sort(key=lambda r: -r["lines"])
     return {
@@ -424,13 +428,25 @@ _blamed = {}
 
 
 def blame_line(checkout, link):
-    """Who last wrote the cited line at the pinned commit: {name, email, commit, time}."""
-    k = (str(checkout), link["sha"], link["path"], link["line"])
+    """Who last wrote the cited line at the pinned commit: {name, email, commit, time}.
+
+    Blames the whole file once and caches every line, since a tree cites many lines per file.
+    """
+    k = (str(checkout), link["sha"], link["path"])
     if k not in _blamed:
-        out = C.git(checkout, "blame", "--porcelain", "-L", f"{link['line']},{link['line']}", link["sha"], "--", link["path"]).stdout.splitlines()
-        head = dict(line.partition(" ")[::2] for line in out[1:12])
-        _blamed[k] = out and {"name": head.get("author", ""), "email": head.get("author-mail", "").strip("<>"), "commit": out[0].split()[0], "time": int(head.get("author-time", 0))} or None
-    return _blamed[k]
+        lines, head = {}, {}
+        for row in C.git(checkout, "blame", "--line-porcelain", link["sha"], "--", link["path"]).stdout.splitlines():
+            if row.startswith("\t"):
+                lines[head["final"]] = {"name": head.get("author", ""), "email": head.get("author-mail", "").strip("<>"), "commit": head["commit"], "time": int(head.get("author-time", 0))}
+                head = {}
+            elif not head:
+                commit, _, final, *_ = row.split()
+                head = {"commit": commit, "final": int(final)}
+            else:
+                key, _, value = row.partition(" ")
+                head[key] = value
+        _blamed[k] = lines
+    return _blamed[k].get(int(link["line"]))
 
 
 _slugs = {}
@@ -444,7 +460,7 @@ def slug_of(checkout):
     return _slugs[checkout]
 
 
-def blame(root, checkouts, node=None):
+def blame(root, checkouts, node=None, unowned=False):
     """For every leaf with evidence, the people who last wrote its cited lines, and the one blame suggests as owner.
 
     The suggestion is the person behind the most cited lines, the latest commit breaking a tie. Bots never own.
@@ -456,10 +472,16 @@ def blame(root, checkouts, node=None):
     by_slug = {slug_of(c): c for c in checkouts}
     people, base = people_of(root, checkouts), root.parent
     want = resolve(root, node) if node else None
+    # Blame each cited file once, in parallel: git spends most of the time walking history.
+    files = {(by_slug[l["repo"].lower()], l["sha"], l["path"]): l
+             for path, tree in trees.items() for cid, n in (tree or {}).get("claims", {}).items()
+             if (not want or (path, cid) == want) and not (unowned and n.get("owner")) for l in n.get("evidence", []) if l.get("repo", "").lower() in by_slug}
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda kv: blame_line(kv[0][0], kv[1]), files.items()))
     out = []
     for path, tree in trees.items():
         for cid, n in (tree or {}).get("claims", {}).items():
-            if want and (path, cid) != want:
+            if (want and (path, cid) != want) or (unowned and n.get("owner")):
                 continue
             authors = []
             for link in n.get("evidence", []):
@@ -488,6 +510,32 @@ def op_own(root, node, person, by, source=None):
         claims[cid]["owner"] = {"person": person, "by": by, "date": today(), **({"from": source} if source else {})}
         return f"{person} owns {cid}."
     return edit(root, node, change)
+
+
+def op_own_blame(root, repos, by):
+    """Give every leaf without an owner the one blame suggests. Never replaces an owner, and writes each file once."""
+    root = pathlib.Path(root).resolve()
+    rows = blame(root, checkouts_in(repos), unowned=True)
+    todo = [r for r in rows if not r["owner"] and r["suggest"] and LOGIN.match(r["suggest"])]
+    unmapped = sum(1 for r in rows if not r["owner"] and not r["suggest"])
+    with locked(root):
+        old, _, _ = C.check(root)
+        by_file = collections.defaultdict(list)
+        for r in todo:
+            by_file[resolve(root, r["key"])[0]].append((resolve(root, r["key"])[1], r["suggest"]))
+        before = {p: p.read_text() for p in by_file}
+        for p, owners in by_file.items():
+            tree = json.loads(before[p])
+            for cid, person in owners:
+                tree["claims"][cid]["owner"] = {"person": person, "by": by, "date": today(), "from": "blame"}
+            write(p, tree)
+        new, _, _ = C.check(root)
+        added = [x for x in new if x not in old]
+        if added:
+            for p, text in before.items():
+                replace(p, text)
+            raise EditError("; ".join(added))
+    return f"Set {len(todo)} owners from blame." + (f" {unmapped} unowned leaves have no author blame can map to a login." if unmapped else "")
 
 
 def op_people(root, active):
@@ -543,6 +591,13 @@ def card_text(data, uid="0"):
         if items:
             lines.append(f"{QUEUE[kind]}:")
             lines += [f"  {find(data['tree'], i['uid'])['key']}: {i['detail']}".rstrip(": ") for i in items]
+    cov = data.get("coverage")
+    if cov and uid == "0" and cov["lines"]:
+        lines.append(f"Code cited: {cov['citedFiles']} of {cov['files']} files, {cov['cited'] / cov['lines']:.0%} of lines")
+        for r in cov["repos"]:
+            if r["biggest"]:
+                lines.append(f"  {r['repo']}: {r['files'] - r['citedFiles']} files no claim cites, biggest first:")
+                lines += [f"    {b['path']} ({b['lines']} lines)" for b in r["biggest"]]
     return "\n".join(lines)
 
 
@@ -770,7 +825,7 @@ def op_track(root, node, task, state, ticket=None):
     return edit(root, node, change)
 
 
-EDITS = {"people": op_people, "own": op_own, "link": op_link, "unlink": op_unlink, "task": op_task, "drop": op_drop, "track": op_track, "bug": op_bug, "fix": op_fix, "verify": op_verify, "review": op_review, "status": op_status, "add": op_add}
+EDITS = {"people": op_people, "own": op_own, "own-blame": op_own_blame, "link": op_link, "unlink": op_unlink, "task": op_task, "drop": op_drop, "track": op_track, "bug": op_bug, "fix": op_fix, "verify": op_verify, "review": op_review, "status": op_status, "add": op_add}
 
 
 def version(root):
@@ -892,14 +947,14 @@ def self_test():
         strengths = [k["strength"] for k in f["children"]]
         assert strengths == ["agent", "human", "integration", "unit", "gap", "planned"], strengths
         card = f["card"]
-        # 0 + 1 + 2 + 3 + 4 over five graded leaves = 2.0: a C, which the gap caps at C anyway.
-        assert (card["letter"], card["average"], card["gaps"], card["leaves"]) == ("C", 2.0, 1, 6), card
+        # (0.7 + 0.8 + 0.95 + 1 + 0 gap + 0 open) / 6 = 0.575: an F.
+        assert (card["letter"], card["score"], card["gaps"], card["leaves"]) == ("F", 0.575, 1, 6), card
         assert data["tree"]["card"]["notCounted"] == {"planned": 1}, data["tree"]["card"]
-        assert data["tree"]["card"]["unreviewed"] == 1 and data["tree"]["card"]["letter"] == "C", data["tree"]["card"]
+        assert data["tree"]["card"]["unreviewed"] == 1 and data["tree"]["card"]["letter"] == "F", data["tree"]["card"]
         assert [i["uid"] for i in data["queue"]["gaps"]] == ["0.0.4"] and [i["uid"] for i in data["queue"]["open"]] == ["0.0.5"], data["queue"]
         assert data["queue"]["informal"] == [{"uid": "0.0.0", "detail": "an agent read it once"}], data["queue"]
         text = card_text(data, "0.0")
-        assert text.startswith("Grade C: F\n  Average strength 2.0 of 4: the typical leaf is human-verified.\n  1 gap caps it at C."), text
+        assert text.startswith("Grade F: F\n  Score 58%: the typical leaf is human-verified."), text
         assert "Gaps:\n  areas/features.json#g: No ticket." in text, text
 
         assert op_bug(root, "areas/features.json#u", "breaks on retry", "will") == "Bug filed on u."
@@ -907,7 +962,8 @@ def self_test():
         op_fix(root, "areas/features.json")
         _, data = build(root)
         card = find(data["tree"], "0.0")["card"]
-        assert card["letter"] == "D" and "1 open bug caps it at D." in card["reasons"], card
+        # Already below D, so the bug is listed without capping.
+        assert card["letter"] == "F" and "1 open bug." in card["reasons"], card
         assert find(data["tree"], "0.0.3")["strength"] == "gap"
         op_fix(root, "areas/features.json#u")
         assert "bugs" not in json.loads((d / "areas" / "features.json").read_text())["claims"]["u"]
@@ -1036,6 +1092,17 @@ def self_test():
         assert person_for(ppl, "who@gmail.com") == (None, False), "an email nothing ties to a login stays unmatched"
         assert op_own(root, g, "Ann-1", "t", "blame") == "ann-1 owns g."
         assert "changed" in op_people(root, "cy@co.org")
+        (team / "x.py").write_text("a = 1\nb = 2\n")
+        C.git(team, "add", "x.py")
+        C.git(team, "-c", "user.name=Ann", "-c", "user.email=ann@gmail.com", "commit", "-qm", "x")
+        sha = C.git(team, "rev-parse", "HEAD").stdout.strip()
+        ff = d / "areas" / "features.json"
+        t = json.loads(ff.read_text())
+        t["claims"]["a"]["evidence"] = [{"repo": "Acme/AI", "sha": sha, "path": "x.py", "line": 2}]
+        write(ff, t)
+        assert op_own_blame(root, d / "work", "t").startswith("Set 1 owners"), "g already has an owner, and only i cites mapped code"
+        assert json.loads(ff.read_text())["claims"]["a"]["owner"]["person"] == "ann-1"
+        assert json.loads(ff.read_text())["claims"]["g"]["owner"]["person"] == "ann-1"
         _, data = build(root, checkouts=[repo, team])
         assert find(data["tree"], "0.0.4")["owner"] == {"person": "ann-1", "by": "t", "date": today(), "from": "blame", "name": "Ann", "status": "unlisted"}
         op_own(root, g, "bo", "t")
@@ -1103,6 +1170,7 @@ def main():
     command("link", node, (("--url",), {"required": True}), (("--label",), {"required": True}), (("--note",), {}))
     command("unlink", node, (("--url",), {"required": True}))
     command("own", node, (("--person",), {"required": True}), by, (("--from",), {"dest": "source", "choices": ["blame"]}))
+    command("own-blame", (("--repos",), {"type": pathlib.Path, "required": True}), by)
     command("people", (("--active",), {"required": True, "help": "comma-separated emails of active Linear users"}))
     command("blame", repos, (("--node",), {}))
     command("drop", node, task)

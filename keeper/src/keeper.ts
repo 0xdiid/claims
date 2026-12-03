@@ -7,7 +7,8 @@ import { modelEnv, type Config } from './config.js'
 import { gitProblem, inside } from './guard.js'
 import { syncWorkspace } from './workspace.js'
 import { stateOf, type Linear } from './linear.js'
-import { CHECK_PY, CLAIMS, run, tree } from './tree.js'
+import { Notion } from './notion.js'
+import { CHECK_PY, CLAIMS, run, tree, TREE_PY } from './tree.js'
 
 export type KeeperEvent =
   | { type: 'busy'; busy: boolean }
@@ -22,6 +23,7 @@ const result = (r: { ok: boolean; out: string }) => text(r.out, !r.ok)
 export function keeperTools(cfg: Config, linear: Linear) {
   const T = cfg.tree
   const by = 'keeper'
+  const notion = new Notion(cfg.notionKey)
   const repo = (name: string) => {
     const dir = join(cfg.repos, name)
     if (!inside(dir, cfg.repos) || !existsSync(join(dir, '.git'))) throw new Error(`${name} is not a checkout under ${cfg.repos}`)
@@ -67,6 +69,8 @@ export function keeperTools(cfg: Config, linear: Linear) {
     tool('set_owner', 'Set a claim\'s owner to a person\'s GitHub login. Pass from_blame when the owner comes from blame rather than a person telling you.',
       { node: z.string(), person: z.string(), from_blame: z.boolean().optional() },
       safe(async ({ node, person, from_blame }) => result(await tree(['own', T, node, '--person', person, '--by', by, ...(from_blame ? ['--from', 'blame'] : [])])))),
+    tool('owners_from_blame', 'Give every leaf that has no owner the person blame suggests, in one pass over the whole tree. Never replaces an owner. Run it after adding or grading claims.', {},
+      safe(async () => result(await run('python3', [TREE_PY, 'own-blame', T, '--repos', cfg.repos, '--by', by], undefined, 1_800_000)))),
     tool('drop_task', 'Remove a draft task (1-based index on that node). Filed tasks are closed in Linear, not here.', { node: z.string(), task: z.number().int().min(1) },
       safe(async ({ node, task }) => result(await tree(['drop', T, node, '--task', String(task)])))),
     tool('git', 'Read-only git in one checkout under the workspace: log, show, diff, grep, ls-files, ls-tree, rev-parse, blame. Read the default branch with `show origin/HEAD:<path>`; a checkout may have another branch checked out.',
@@ -93,6 +97,10 @@ export function keeperTools(cfg: Config, linear: Linear) {
       safe(async ({ id }) => text(JSON.stringify(await linear.issue(id), null, 2)))),
     tool('linear_search', 'Search Linear issues by text. Search before drafting a task, so you do not draft a duplicate.', { query: z.string() },
       safe(async ({ query: q }) => text(JSON.stringify(await linear.search(q), null, 2)))),
+    tool('notion_search', 'Search Notion pages by title: PRDs, tech specs, post-mortems, roadmap items. Read only.', { query: z.string() },
+      safe(async ({ query: q }) => text(JSON.stringify(await notion.search(q), null, 2)))),
+    tool('notion_page', 'Read one Notion page as text, by id or URL. Child pages are listed by id; read them separately.', { page: z.string() },
+      safe(async ({ page }) => text(await notion.page(page)))),
   ]
 }
 
@@ -132,13 +140,15 @@ Your job is to keep the tree true and to plan work. You never write code, open p
 
 - Grade, re-grade, and add claims by editing the tree's JSON files with Edit or Write, following the schema below. Run \`check\` after each edit and fix what it reports before you move on.
 - Use add_part, set_status, draft_task, attach_ticket, link_context, set_owner, and drop_task for those edits; they validate as they go.
-- Owners: after grading a leaf, run blame on it and set its owner from blame when it has none. Never replace an owner a person set. When an owner's status is not active (left the roster, or not in Linear), say so and suggest who now owns the code from blame; do not reassign it yourself. Never edit people.json: a person maps commit emails and records who left. An author blame cannot map stays unmatched; report the email rather than guessing who it is.
+- Owners: after adding or grading claims, run owners_from_blame once, not blame and set_owner per leaf. Use set_owner only when a person names an owner. Never replace an owner a person set. When an owner's status is not active (left the roster, or not in Linear), say so and suggest who now owns the code from blame; do not reassign it yourself. Never edit people.json: a person maps commit emails and records who left. An author blame cannot map stays unmatched; report the email rather than guessing who it is.
 - Never set \`verified\`, \`reviewed\`, or \`bugs\`, and never change a task's state or ticket once it is on the tree. Those are a person's acts, done in the app.
 - Code is read-only to you: Read, Grep, Glob, and the git tool. ${cfg.managed
       ? 'The workspace is yours alone: each checkout sits on its default branch, so read files directly and pin evidence to \`git rev-parse HEAD\`. Run fetch before grading so it is current; fetch with an owner/name clones a repo the tree does not cite yet.'
       : 'A checkout may have a feature branch checked out, so read the default branch with \`git show origin/HEAD:<path>\` and pin evidence to \`git rev-parse origin/HEAD\`.'}
 - To plan, draft tasks with draft_task on the claim each would make true. Give each a title an engineer can act on and a done_when naming the test or check that proves the claim. Search Linear first; if a ticket already covers it, attach it with attach_ticket instead of drafting one.
 - Connect the dots: the tree is the company's memory of what we promised and why. When a ticket, PR, PRD, or thread explains a claim, link it with link_context. Follow \"Connect the dots\" in the tree skill.
+- PRDs, tech specs, and post-mortems live in Notion: find them with notion_search and read them with notion_page. From one, add what shipped as claims graded against the code, what is still scope as planned, and each incident as a claim a test must prove. Check the tree for the same claim first. Link the page to each claim it shaped with link_context, with a note saying what it decided.
+- The root card lists code no claim cites, biggest files first. Cover a file by writing claims for the system it belongs to, not one claim per file.
 - When asked to file, create, or add tasks in Linear, draft them and tell the person they can file each draft from the app.
 - Where the skill text below says to run tree.py or check.py, use the card and check tools. Skip probes.
 - Finish with what changed, and the grade before and after when you graded.
