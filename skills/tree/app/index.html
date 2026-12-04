@@ -605,6 +605,9 @@ form textarea { min-height: 64px; resize: vertical; }
   function setMode(m) { mode = m; store.set('mode', m); }
   function renderScore() {
     const root = data.tree, c = root.card, q = data.queue || {}, auto = ['unit', 'integration'], cov = data.coverage;
+    $('explore').classList.remove('mapmode');
+    // A root with no parts yet has no card to draw.
+    if (!c) return void ($('explore').innerHTML = `<div class="score"><div class="score-hero"><div><h2>${esc(root.claim)}</h2><p class="hint">This tree has only its mission so far. ${desk ? 'Send the message in the Keeper tab to build the rest from your code.' : 'Add parts with tree.py add, or ask an agent to set it up.'}</p></div></div></div>`);
     const tile = (label, value, sub, bad) => `<div class="tile${bad ? ' bad' : ''}"><small>${label}</small><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
     const tiles = [
       tile('Automated', `${pct(c, auto)}%`, `${auto.reduce((a, k) => a + (c.mix[k] || 0), 0)} of ${c.leaves} leaves have a test`),
@@ -615,7 +618,6 @@ form textarea { min-height: 64px; resize: vertical; }
       tile('Unreviewed', c.unreviewed ?? 0, 'definitions nobody agreed to'),
       cov && tile('Claim coverage', `${share(cov.cited, cov.lines)}%`, `of code lines sit in a file a claim cites`),
     ].filter(Boolean).join('');
-    $('explore').classList.remove('mapmode');
     const work = Object.entries(QUEUE).filter(([k]) => q[k]?.length).map(([k, t]) => `<button class="qchip" data-work="1"><b>${q[k].length}</b>${esc(t)}</button>`).join('');
     $('explore').innerHTML = `<div class="score">
       <div class="score-hero"><span class="letter ${esc(c.letter)}">${esc(c.letter)}</span><div><h2>Scorecard</h2><ul>${c.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>${mixBar(c)}</div>
@@ -1131,7 +1133,12 @@ form textarea { min-height: 64px; resize: vertical; }
       ? s.checkouts.map((c) => `<div class="row" style="cursor:default"><i style="--c:${color(c.tracked ? 'unit' : 'stale')}"></i><span>${esc(c.name)}</span><small>${esc(c.repo || 'no origin')}</small>${!c.repo ? '<span class="sub">No origin remote, so no evidence can point into it.</span>' : c.tracked ? (c.copies ? `<span class="sub">${c.copies === 1 ? '1 other checkout of this repo, such as a worktree, is' : c.copies + ' other checkouts of this repo, such as worktrees, are'} ignored.</span>` : '') : '<span class="sub">No origin/HEAD, so its evidence is never checked for staleness. Run git remote set-head origin -a in it.</span>'}</div>`).join('')
       : '<p class="hint">No git checkouts in this folder. Evidence links can only point into checkouts that sit directly inside it.</p>';
     $('settingsPane').innerHTML = `
-      ${s.example ? '<p class="hint" style="color:var(--stale)">This is the example tree. Choose your own below.</p>' : ''}
+      ${s.example ? '<p class="hint" style="color:var(--stale)">This is the example tree. Start a new one, or choose your own below.</p>' : ''}
+      <details class="act" ${s.example ? 'open' : ''} style="margin-bottom:14px"><summary>Start a new tree</summary><form id="newTreeForm">
+        <label>Mission<input name="mission" placeholder="What you promise your users, in one sentence"></label>
+        <label>Code repos on GitHub (owner/name, one per line)<textarea name="repos" placeholder="acme/app"></textarea></label>
+        <p class="hint">Creates mission.json in a folder you choose, then restarts so the keeper can build the rest from your code.</p>
+        <div><button class="btn primary">Choose a folder and create</button></div></form></details>
       <form id="settingsForm" style="display:grid;gap:10px">
         <section><h3>Tree</h3>${browse('tree', s.tree, 'tree', "The root's mission.json")}</section>
         <section><h3>Workspace</h3><div style="display:grid;gap:8px">${workspace}
@@ -1161,6 +1168,11 @@ form textarea { min-height: 64px; resize: vertical; }
   });
   $('settingsPane').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (e.target.id === 'newTreeForm') {
+      const { mission, repos } = e.target.elements;
+      try { if (await desk.createTree(mission.value, repos.value.split(/\s+/).filter(Boolean))) toast('Restarting with the new tree…'); } catch (err) { toast(clean(err), true); }
+      return;
+    }
     const f = e.target, initial = JSON.parse(f.dataset.initial), fields = Object.fromEntries(new FormData(f));
     // Send only what changed, and keys only when typed, so a blank key field keeps the saved one.
     const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => (k.endsWith('Key') ? v !== '' : v !== initial[k])));
@@ -1175,7 +1187,15 @@ form textarea { min-height: 64px; resize: vertical; }
   if (desk) {
     $('tabKeeper').hidden = false; $('tabSettings').hidden = false;
     $('tabSettings').addEventListener('click', () => showTab('settings'));
-    desk.info().then((info) => { applyInfo(info); if (info.example) showTab('settings'); });
+    desk.info().then(async (info) => {
+      applyInfo(info);
+      if (info.example) return showTab('settings');
+      if (!info.blank) return;
+      // A tree with only its mission: hand the keeper a first message the person can edit.
+      const repos = (await desk.settings()).extraRepos.join(', ');
+      $('prompt').value = `Set up this tree as the tree skill's "Set it up" says. The code is in ${repos || '<owner/name>'}: fetch it and read it, then add the work areas and one node per feature, repo, or system. Ask me before you write anything you are unsure of.`;
+      showTab('keeper');
+    });
     // A re-render would drop what someone is typing, so only redraw when no field has focus.
     desk.onWorkspace((ev) => { if (!ev.running) load(); if (!$('settingsPane').hidden && !document.activeElement?.matches('#settingsPane input, #settingsPane textarea')) renderSettings(); });
     desk.onEvent((ev) => {

@@ -8,7 +8,7 @@ import { citedRepos, Keeper } from './keeper.js'
 import { Linear } from './linear.js'
 import { readSecrets, writeSecrets } from './secrets.js'
 import { fileDraft, syncPeople, syncTickets } from './sync.js'
-import { CLAIMS, TREE_PY } from './tree.js'
+import { blank, CLAIMS, createTree, TREE_PY } from './tree.js'
 import { checkouts, REPO, syncWorkspace, type SyncResult } from './workspace.js'
 
 const SYNC_MS = 60_000
@@ -87,7 +87,7 @@ async function start() {
       return fn(...(args as A))
     })
 
-  const info = () => ({ linear: keeper.linear.ready, team: cfg.linear.team ?? null, model: cfg.model, provider: cfg.provider, busy: keeper.busy, example: cfg.example })
+  const info = () => ({ linear: keeper.linear.ready, team: cfg.linear.team ?? null, model: cfg.model, provider: cfg.provider, busy: keeper.busy, example: cfg.example, blank: !cfg.example && blank(cfg.tree) })
   const overridden = ['CLAIM_TREE', 'CLAIM_REPOS', 'KEEPER_PROVIDER', 'KEEPER_MODEL', 'OPENROUTER_API_KEY', 'LINEAR_API_KEY', 'LINEAR_TEAM', 'NOTION_API_KEY'].filter((k) => process.env[k])
   handle('app:info', info)
   // Keys never go back to the page: only whether one is saved.
@@ -114,14 +114,29 @@ async function start() {
       : { title: 'Choose the folder that holds your code checkouts', properties: ['openDirectory'] })
     return r.canceled ? null : r.filePaths[0]
   })
+  const repoList = (raw: unknown[]): string[] => {
+    const bad = raw.find((r) => typeof r !== 'string' || !REPO.test(r))
+    if (bad !== undefined) throw new Error(`${bad} is not owner/name`)
+    return raw as string[]
+  }
+  handle('tree:create', async (mission: string, repos: unknown) => {
+    if (process.env.CLAIM_TREE) throw new Error('CLAIM_TREE is set in the environment, so the app cannot switch trees; unset it and start again')
+    if (!mission.trim()) throw new Error('Write the mission first')
+    const extra = repoList(Array.isArray(repos) ? repos : [])
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a folder for the new tree', buttonLabel: 'Create tree here', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled) return null
+    const tree = await createTree(r.filePaths[0], mission)
+    writeSettings({ tree, extraRepos: [...new Set([...cfg.extraRepos, ...extra])] })
+    // The old conversation was about another tree.
+    keeper.reset()
+    app.relaunch()
+    app.exit(0)
+    return { relaunching: true }
+  })
   handle('settings:set', async (raw: SettingsPatch) => {
     const fields = ['tree', 'repos', 'provider', 'model', 'linearTeam', 'openrouterKey', 'linearKey', 'notionKey'] as const
     const patch: SettingsPatch = Object.fromEntries(fields.filter((f) => typeof raw?.[f] === 'string').map((f) => [f, (raw[f] as string).trim()]))
-    if (Array.isArray(raw?.extraRepos)) {
-      const bad = raw.extraRepos.find((r) => typeof r !== 'string' || !REPO.test(r))
-      if (bad !== undefined) throw new Error(`${bad} is not owner/name`)
-      patch.extraRepos = raw.extraRepos
-    }
+    if (Array.isArray(raw?.extraRepos)) patch.extraRepos = repoList(raw.extraRepos)
     const { openrouterKey, linearKey, notionKey, ...rest } = patch
     // A bad path here would stop the next launch before any window opens, so check it first.
     if (rest.tree && !(existsSync(rest.tree) && statSync(rest.tree).isFile())) throw new Error(`${rest.tree} is not a file`)

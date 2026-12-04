@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config.js'
 import { keeperTools } from '../src/keeper.js'
 import { Linear } from '../src/linear.js'
 import { pageId } from '../src/notion.js'
-import { CLAIMS } from '../src/tree.js'
+import { blank, CLAIMS, createTree } from '../src/tree.js'
 
 const ws = mkdtempSync(join(tmpdir(), 'keeper-tools-'))
 cpSync(join(CLAIMS, 'skills', 'tree', 'example'), join(ws, 'claim-tree'), { recursive: true })
@@ -25,6 +25,18 @@ const call = async (name: string, args: Record<string, unknown>) => {
   const r = await tools[name].handler(args as never, {})
   return { text: (r.content[0] as { text: string }).text, error: Boolean(r.isError) }
 }
+
+describe('createTree', () => {
+  it('writes a root that passes the check and never overwrites a tree', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keeper-new-'))
+    const file = await createTree(dir, ' We ship what we say ')
+    expect(JSON.parse(readFileSync(file, 'utf8')).claims.mission.claim).toBe('We ship what we say')
+    expect(blank(file)).toBe(true)
+    expect(blank(cfg.tree)).toBe(false)
+    await expect(createTree(dir, 'Again')).rejects.toThrow(/already exists/)
+    await expect(createTree(mkdtempSync(join(tmpdir(), 'keeper-new-')), ' ')).rejects.toThrow(/mission/)
+  })
+})
 
 describe('keeper tools', () => {
   it('has no tool that files a ticket, writes code, or runs a shell', () => {

@@ -11,6 +11,10 @@ pnpm start
 
 It needs Python 3. On first launch it shows the example tree and opens Settings.
 
+## Start a new tree
+
+In Settings, open "Start a new tree", write your mission in one sentence, list your GitHub repos as `owner/name`, and choose a folder. The app writes `mission.json` there and restarts with a first message to the keeper already written. Send it, and the keeper reads your code and builds the rest. Commit the folder as its own repo.
+
 ## Settings
 
 Everything is set in the app's Settings tab:
