@@ -1,0 +1,53 @@
+{
+  "root": "contracts",
+  "claims": {
+    "contracts": {
+      "claim": "The contracts hold funds safely",
+      "basis": "Our audit scope.",
+      "children": [
+        "reentrancy",
+        "upgrade",
+        "audit"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "ca1a462a76a0"
+      }
+    },
+    "reentrancy": {
+      "claim": "No function can be re-entered",
+      "grade": "proven",
+      "enforcedBy": "formal",
+      "evidence": [
+        {
+          "repo": "acme/contracts",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "certora/Reentrancy.spec",
+          "line": 5,
+          "label": "no reentrancy rule"
+        }
+      ]
+    },
+    "upgrade": {
+      "claim": "Only the timelock can upgrade a contract",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "acme/contracts",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "test/Upgrade.t.sol",
+          "line": 22,
+          "label": "non-timelock reverts"
+        }
+      ]
+    },
+    "audit": {
+      "claim": "Every deployed contract was audited",
+      "grade": "asserted",
+      "enforcedBy": "comment",
+      "note": "README says so; no link to the reports."
+    }
+  }
+}

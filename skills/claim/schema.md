@@ -15,7 +15,7 @@ One file per root claim, in `docs/claims/`. `check.py` validates it, computes ev
     "csv": {
       "claim": "Every table can be downloaded as CSV",
       "grade": "proven",
-      "enforcedBy": "test",
+      "enforcedBy": "unit",
       "evidence": [
         { "repo": "acme/app", "sha": "1a2b3c4", "path": "src/export/csv.test.ts", "line": 42, "label": "asserts a CSV per table" }
       ]
@@ -35,12 +35,12 @@ One file per root claim, in `docs/claims/`. `check.py` validates it, computes ev
 
 ## Nodes
 
-Every node has `claim`: one declarative sentence. Any node may also have `source`: links, shaped like `evidence` links, to where we make the claim to users (a docs page, a button label, CLI help), and `status`, described below. A node is exactly one of:
+Every node has `claim`: one declarative sentence. Any node may also have `source`: links, shaped like `evidence` links, to where we make the claim to users (a docs page, a button label, CLI help), `status` and `bugs`, described below, and `ticket`: the id or link of the work that tracks it. A node is exactly one of:
 
 | Kind | Fields | Meaning |
 |---|---|---|
 | branch | `children`, `basis`, `reviewed`? | Defined by 1 to 7 child ids. `basis` says where the decomposition came from. |
-| leaf | `grade`, `enforcedBy`?, `evidence`?, `probe`?, `note`?, `liveFrom`? | Checked directly against code, or against the running system by a probe. |
+| leaf | `grade`, `enforcedBy`?, `evidence`?, `probe`?, `note`?, `liveFrom`?, `verified`? | Checked directly against code, or against the running system by a probe. |
 | ref | `ref` | Established by another tree: `pricing.json`, or `plans.json#pricing` for a node inside one. Path is relative to this file. |
 | open | none of the above | Not expanded or graded yet. |
 
@@ -64,18 +64,58 @@ Every node has `claim`: one declarative sentence. Any node may also have `source
 
 ## Leaf grades
 
-- **proven**: a test asserts the claim, a lint or type rule makes breaking it impossible, or a probe checks it against the running system. Needs `enforcedBy` of `test`, `lint`, `type`, or `probe`, and at least one `evidence` link or, for a probe, the `probe` itself.
+- **proven**: a test asserts the claim, a lint, type, or formal rule makes breaking it impossible, or a probe checks it against the running system. Needs a mechanical `enforcedBy` (below) and at least one `evidence` link or, for a probe, the `probe` itself.
 - **partial**: holds for some cases. `note` names the rest.
 - **asserted**: the code reads as correct, and a comment, doc, or one-off agent or human check says so. Nothing re-checks it on change.
 - **gap**: does not hold. `note` names the ticket or says "No ticket." A gap needs no `evidence`. When the thing is missing, the note says where you searched.
 
 A claim that something is absent ("we do not sync") has no assertion to link, so it is `asserted`, with a note naming the search that found nothing.
 
-`enforcedBy` is one of `test`, `lint`, `type`, `probe`, `agent`, `review`, `comment`, and a `gap` leaves it out. Only the first four are mechanical, so only they can back `proven`. `agent` means an agent read the code once, `review` means a person did, and `comment` means only a comment or doc says so.
+`enforcedBy` says how the leaf is checked, and a `gap` leaves it out. Each value has a strength, weakest first:
+
+| Strength | `enforcedBy` | Means |
+|---|---|---|
+| agent-verified | `agent`, `comment` | An agent read the code once, or only a comment or doc says so |
+| human-verified | `review` | A person checked it, once |
+| integration tested | `integration`, `probe` | A test runs it against real services (a database, a queue, a chain fork), or a probe checks the running system |
+| unit tested / formal | `unit`, `lint`, `type`, `formal` | A test of the code with its collaborators faked, a lint or type rule, or a prover or model checker rule |
+
+An open node is `planned` strength. Only the last two rows are mechanical, so only they can back `proven`. `test` is from before `unit` and `integration` split, and counts as `unit`: write one of the two instead.
+
+`verified` is `{ "by", "date" }`, set when a person checked the leaf themselves (`tree.py verify`). It raises an agent-only leaf to `review` and leaves a stronger one as it is.
 
 `liveFrom` is a `YYYY-MM-DD` date for a leaf whose behavior is in the code but not in effect yet, such as a plan enforcement date. Before it the leaf counts as a gap, qualified "live from" that date. From it the leaf's own grade applies, with no edit.
 
 `evidence` links are `{ repo, sha, path, line, label? }`, pinned to the commit that was read. A `source` link may instead be `{ url, label? }` for a web page outside any repo we snapshot, such as another company's docs.
+
+## Context
+
+`context` is a list of `{ "url", "label", "note"? }`: anything outside the code that explains why the claim is what it is. A Linear ticket, a Notion PRD, a GitHub PR or issue, a Slack or Discord thread, a design file. `label` says what it is in a few words, and `note` what it decided, when that is not obvious from the label. The tree is the company's memory of what we promised and why, so a decision made in a thread belongs here, on the claim it shaped. Any node may carry context, a ref may not. Context never changes a grade. `tree.py link` and `tree.py unlink` edit it.
+
+## Owners
+
+`owner` is `{ "person", "by", "date", "from"? }`: the person to ask about a claim. `person` is a GitHub login, and `from: "blame"` marks an owner suggested by git blame that no person has confirmed. Any node may have an owner, a ref may not. A branch without one is owned by whoever owns most of its leaves.
+
+Who works here comes from the company roster, not the tree: `people.json` beside the root tree names it as `"roster": { "repo", "path" }`, a JSON file of `{ email: { "name", "linear_email", "github_login", ... } }` read at the repo's default branch. `people.json` holds only what the roster lacks:
+
+- `git`: `{ commit email: login }` for commits that carry a personal address. GitHub's no-reply addresses and roster emails map on their own. Add a row only from GitHub's record of the commit (`gh api repos/OWNER/REPO/commits/SHA --jq .author.login`), never from a display name.
+- `former`: `{ login: name }` for people who left, so their old claims still show a name.
+- `bots`: commit emails that never suggest an owner.
+- `linear`: `{ "active": [emails], "checked" }`, written by `tree.py people`.
+
+An owner is `active` on the roster and in Linear, `unlisted` on the roster but not active in Linear, `left` when in `former`, and `unknown` otherwise.
+
+`tree.py blame` lists, per leaf, who last wrote each cited line at its pinned commit, and the login behind the most of them as the suggested owner. `tree.py own` sets the owner, and `tree.py people` records who Linear lists.
+
+## Tasks
+
+`tasks` is a list of `{ "title", "doneWhen", "by", "date", "state", "ticket"? }`: work that would make the claim hold, on the node it would fix. `doneWhen` names the test or check that proves it. `state` is `draft` until a person files it, then `filed`, `started`, `done`, or `canceled` as its ticket moves, and a task has a `ticket` exactly when it is not a draft. An agent may draft and drop drafts (`tree.py task`, `tree.py drop`), and may attach a ticket that already exists (`tree.py task --ticket ID --state STATE`). Filing a new ticket, and recording a later state change by hand (`tree.py track`), are a person's acts, done from the keeper app, which also syncs each ticket's state from Linear. A ref may not carry tasks. A task does not change a grade: the claim is graded again from its evidence once the work lands.
+
+## Bugs
+
+`bugs` is a list of `{ "note", "by", "date", "ticket"? }`: things a person says are broken. Any leaf or branch may carry them, a ref may not (put them on the node it points at). While a node has a bug it grades as a gap, and the statement lists each bug as "<claim> (bug: <note>)". The node keeps its own grade underneath, so clearing the bug restores it. `tree.py bug` and `tree.py fix` file and clear them.
+
+A bug differs from a `gap` grade: a gap is what a check found does not hold, and a bug is a person's report that something we claim is broken. A bug on a branch says the area is broken before anyone knows which part.
 
 ## Probes
 
@@ -106,7 +146,7 @@ A grade is as old as the commit its links are pinned to. `check.py <tree>.json -
 
 ## Rollup
 
-Grades rank `proven` > `partial` > `asserted` > `open` > `gap`. A branch takes the weakest grade among its children that count (by default the `shipped` ones), capped at `asserted` until it is reviewed and its digest matches. A branch with no child that counts is `open`. A ref takes the grade of the node it points at.
+Grades rank `proven` > `partial` > `asserted` > `open` > `gap`. A node with a bug is a `gap`. A branch takes the weakest grade among its children that count (by default the `shipped` ones), capped at `asserted` until it is reviewed and its digest matches. A branch with no child that counts is `open`. A ref takes the grade of the node it points at.
 
 The qualified statement is the root claim plus everything below it that counts and is not proven: each non-proven leaf, open node, and ref, and each branch that is unreviewed or changed since review. After that it lists the `planned` and the `cut` children, each by its own claim. The grade tally counts only the leaves that count, and a second line counts the rest by status.
 

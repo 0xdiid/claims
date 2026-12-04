@@ -1,0 +1,62 @@
+{
+  "root": "sdk",
+  "claims": {
+    "sdk": {
+      "claim": "The SDK does what its docs say",
+      "basis": "The SDK docs' table of contents.",
+      "children": [
+        "types",
+        "errors",
+        "examples"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "c1194716b832"
+      }
+    },
+    "types": {
+      "claim": "Every public function is typed with no any",
+      "grade": "proven",
+      "enforcedBy": "lint",
+      "evidence": [
+        {
+          "repo": "acme/sdk",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "eslint.config.ts",
+          "line": 14,
+          "label": "no-explicit-any: error"
+        }
+      ]
+    },
+    "errors": {
+      "claim": "Every error has a code and a message",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "acme/sdk",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "src/errors.test.ts",
+          "line": 8,
+          "label": "asserts code and message"
+        }
+      ]
+    },
+    "examples": {
+      "claim": "Every docs example runs",
+      "grade": "partial",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "acme/sdk",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "docs/examples.int.test.ts",
+          "line": 3,
+          "label": "runs examples"
+        }
+      ],
+      "note": "Runs the TypeScript examples only; the Python ones are not run."
+    }
+  }
+}

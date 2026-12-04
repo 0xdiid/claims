@@ -1,0 +1,26 @@
+{
+  "root": "open-source",
+  "claims": {
+    "open-source": {
+      "claim": "The code we publish is safe to build on",
+      "basis": "One child per public repo.",
+      "children": [
+        "sdk",
+        "contracts"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "0cd00801ad07"
+      }
+    },
+    "sdk": {
+      "claim": "The SDK does what its docs say",
+      "ref": "open-source/sdk.json"
+    },
+    "contracts": {
+      "claim": "The contracts hold funds safely",
+      "ref": "open-source/contracts.json"
+    }
+  }
+}

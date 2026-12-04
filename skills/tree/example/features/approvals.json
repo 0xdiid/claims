@@ -1,0 +1,60 @@
+{
+  "root": "approvals",
+  "claims": {
+    "approvals": {
+      "claim": "Nothing moves without the approvals a team sets",
+      "basis": "The approval policy screen: thresholds, signers, and overrides.",
+      "children": [
+        "threshold",
+        "signers",
+        "override",
+        "audit"
+      ]
+    },
+    "threshold": {
+      "claim": "A transfer above the threshold waits for the set number of approvals",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/approvals/policy.int.test.ts",
+          "line": 63,
+          "label": "blocks until quorum"
+        }
+      ]
+    },
+    "signers": {
+      "claim": "Only listed signers can approve",
+      "grade": "proven",
+      "enforcedBy": "type",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/approvals/types.ts",
+          "line": 9,
+          "label": "Approver is a branded signer id"
+        }
+      ]
+    },
+    "override": {
+      "claim": "An admin override is logged and needs a second admin",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "acme/ledger",
+          "sha": "4f1c2a9e0b7d3c5a8e6f1b2c3d4e5f6a7b8c9d0e",
+          "path": "services/approvals/override.ts",
+          "line": 30,
+          "label": "checks second admin"
+        }
+      ]
+    },
+    "audit": {
+      "claim": "Every approval is in the audit log"
+    }
+  }
+}

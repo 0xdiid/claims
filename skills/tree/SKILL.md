@@ -1,0 +1,142 @@
+---
+name: tree
+description: Keep the global claim tree, the one tree that runs from the company's mission down to every graded claim. Sets the tree up, attaches claim trees to it, files and clears bugs, re-checks stale or weak claims, grades the tree or any branch with a report card, and serves the explorer app. Use when asked about the claim tree as a whole, its grade or health, where the gaps or bugs are, to mark something as broken or verified, or to open the explorer.
+argument-hint: <what to do: set up, attach <tree>, grade [node], bug <node>, refresh, serve>
+---
+
+# Tree
+
+The global tree is one claim tree whose root is the mission. Under it sit the work areas, and under those, one tree per feature, public repo, or internal system. It is made of the same files `claim` writes, joined by refs, so read `../claim/schema.md` before writing anything.
+
+`tree.py` (next to this file) does everything that is not grading: report cards, the explorer, and the edits a person makes. Run it with Python 3 and nothing else.
+
+## Where it lives
+
+The tree has its own repo, apart from the code it grades: its evidence links pin a repo and a commit, so one repo can point into all of them.
+
+```
+mission.json              root: the mission statement
+features.json             one ref per feature we sell     -> features/<name>.json
+open-source.json          one ref per public repo         -> open-source/<repo>.json
+internal.json             deploys, component library, ... -> internal/<name>.json
+```
+
+Find it as the checkout with `mission.json` at its top, usually a sibling of the code repos. If there is none, ask the person where it is before writing one. While a global tree exists, `claim`, `audit-claims`, and `plan-claims` write their trees into it, under the area they belong to, instead of into a code repo's `docs/claims/`.
+
+## Strength
+
+Every leaf has a strength, from how it is checked (`enforcedBy`). The explorer colors by it and the report card averages it:
+
+| Strength | `enforcedBy` | Means |
+|---|---|---|
+| planned | none: an open node | Nobody has checked it yet |
+| agent-verified | `agent`, `comment` | An agent read the code once, or only a comment says so |
+| human-verified | `review` | A person checked it, once |
+| integration tested | `integration`, `probe` | A test runs it against real services, or a probe checks the running system |
+| unit tested / formal | `unit`, `lint`, `type`, `formal` | A test of the code alone, a rule that makes breaking it impossible, or a proof |
+
+- `unit` is a test of the code with its collaborators faked. `integration` runs real ones: a database, a queue, a chain fork, another service. `formal` is a prover or model checker rule. `test` is from before the split and counts as `unit`: write `unit` or `integration` instead.
+- `review` and `verified` record what a person did. Set them only through `tree.py verify` when the person says they checked it.
+- A gap or a bug is not a strength. It shows red, and every branch above it shows it.
+
+## Bugs
+
+A bug is something a person says is broken, on any leaf or branch: `{ note, by, date, ticket? }` in the node's `bugs`. It grades the node as a gap until it is cleared, without touching the node's own grade, so clearing it restores what was there. Put one on a branch when the person knows the area is broken but not which part.
+
+- File and clear bugs only through `tree.py bug` and `tree.py fix`, and only on the person's word. Name them with `--by`.
+- When you find something broken yourself, grade the leaf `gap` with a note, as `claim` does. That is a gap. A bug is the person's call.
+
+## Commands
+
+TREE is the root file. A node is an id in it, `file.json#id`, or `file.json` for that file's root, with paths relative to TREE's folder. The explorer's Copy button gives the same name.
+
+```bash
+python3 tree.py card TREE [--node NODE] [--repos DIR]   # report card and work queue
+python3 tree.py json TREE [--repos DIR]                 # everything the explorer shows, as JSON
+python3 tree.py serve TREE [--repos DIR] [--port 4747]  # the explorer, on 127.0.0.1
+python3 tree.py bug TREE NODE --note TEXT --by NAME [--ticket ID]
+python3 tree.py fix TREE NODE [--bug N]
+python3 tree.py verify TREE NODE --by NAME              # a person checked this leaf
+python3 tree.py review TREE NODE --by NAME              # a person agrees these parts cover the claim
+python3 tree.py status TREE NODE shipped|planned|proposed|cut [--note TEXT] [--ticket ID]
+python3 tree.py add TREE PARENT ID --claim TEXT [--status S] [--ref FILE] [--basis TEXT]
+python3 tree.py task TREE NODE --title TEXT --done-when TEXT --by NAME   # draft a task
+python3 tree.py task TREE NODE ... --ticket ID --state S                  # attach a ticket that already exists
+python3 tree.py link TREE NODE --url URL --label TEXT [--note TEXT]       # context: a ticket, PRD, PR, or thread
+python3 tree.py unlink TREE NODE --url URL
+python3 tree.py blame TREE --repos DIR [--node NODE]                       # who wrote each cited line, and the suggested owner
+python3 tree.py own TREE NODE --person LOGIN --by NAME [--from blame]     # set an owner, by GitHub login
+python3 tree.py own-blame TREE --repos DIR --by NAME                      # every unowned leaf gets the owner blame suggests
+python3 tree.py people TREE --active EMAILS                               # record who Linear lists as active
+python3 tree.py drop TREE NODE --task N                                   # remove a draft
+python3 tree.py track TREE NODE --task N --state S [--ticket ID]          # the app records a filed ticket
+```
+
+Draft tasks only when asked to plan, on the claim each would make true. Attaching a ticket that already exists is fine. Never run `track`: filing a new ticket, and moving one by hand, are a person's acts.
+
+`--repos` is the folder that holds the code checkouts (the workspace). Evidence is compared with each checkout's default branch (`origin/HEAD`), not whatever branch it has checked out, so fetch first, and run `git remote set-head origin -a` in a checkout that has no `origin/HEAD`. Without `--repos`, nothing is checked for staleness. Every edit re-checks the whole tree and is undone if it adds a problem, so an edit that fails says why and changes nothing. Edits rewrite the file with two-space indents.
+
+## Set it up
+
+1. Write `mission.json` with the mission as an open root, and ask the person for the wording. The mission is theirs, not yours.
+2. Add the work areas as children: `features`, `open-source`, `internal`, unless the person names others. Each is a ref to its own file whose root is a branch. Its `basis` says what the children are one of: features on the pricing page, public repos, systems every change passes through.
+3. Under each area, add one open node per feature, repo, or system, with the status it has: a roadmap item is `planned`, an idea is `proposed`.
+4. Ask the person to agree to each area's definition. Stamp it with `tree.py review` when they do.
+5. Run `card` and serve the explorer.
+
+## Attach a tree
+
+To bring an existing tree (from a code repo's `docs/claims/`, or a new one from `claim`) into the global tree:
+
+1. Move the file into its area's folder. Fix the paths of any refs inside it.
+2. `tree.py add TREE <area> <id> --claim "<its root claim>" --ref <area>/<file>.json`. Adding a part voids the area's review unless the part is `proposed`, so ask the person to agree again.
+3. Check the whole tree: `python3 ../claim/check.py mission.json`.
+4. Give its leaves owners: `tree.py own-blame mission.json --repos DIR --by NAME`. A leaf that cites code is owned by whoever wrote the most of it.
+
+## Grade it
+
+`tree.py card TREE --repos DIR` prints a letter for the tree, or with `--node` for any branch, and the reasons for it:
+
+- Each leaf that counts scores by strength: unit or formal 1, integration 0.95, human-verified 0.8, agent-verified 0.7, and a gap or open leaf 0. The tree's score is their mean: A from 90%, B from 80%, C from 70%, D from 60%.
+- An open bug caps it at D. A branch whose definition nobody agreed to caps it at B, and so does stale evidence on more than a quarter of the tracked leaves.
+- When more than half the leaves rest only on an agent's or a person's read, the card says so: the tree leans on checks nothing repeats.
+
+Below the card is the work queue: bugs, gaps, definitions not reviewed, stale evidence, open leaves, and agent-only leaves. Only claims that count are listed. A `planned` area is graded on its own card and left out of its parent's.
+
+## Keep it alive
+
+When asked to refresh the tree, or before reporting its grade:
+
+1. `card --repos DIR`. Work the queue top-down.
+2. For each stale leaf, read the changed file at its repo's HEAD, grade it again, and pin its links to that commit.
+3. For each agent-only leaf, look for a test that asserts it. If you find one, raise it to `unit` or `integration` with the link. If you do not, leave it and say so.
+4. For each open leaf, grade it the way `claim` step 3 does.
+5. Run `python3 ../claim/check.py mission.json --probe` to re-run probes. A failed probe is a gap for that run: report it, and leave filing it as a bug to the person.
+6. Run `own-blame` so every new or regraded leaf has an owner.
+7. Report the letter before and after, and what moved it.
+
+## Connect the dots
+
+The tree is the company's memory: what we promised, why, and what proves it. A claim should lead to the code that backs it (`evidence`), where we say it (`source`), the work that would close it (`tasks`), and whatever decided it (`context`: Linear, Notion, PRs, Slack or Discord threads). When asked to connect the tree, or after grading a gap:
+
+1. **Dedupe** the gaps by key first. A node reached through two refs shows twice.
+2. **Sweep the audit tickets before searching per gap.** Open every ticket titled or labeled as a claims audit and read it in full. Their bodies cite `tree#leaf` ids and `file:line` links, which match a gap's key and `note` directly. Checklist tickets close several gaps, one item each: find the item, never judge by the title.
+3. **Then search per gap, 3 to 5 queries:** the claim's product noun, the code noun or route from the `note`, and the audit leaf id. Prefer distinctive nouns (`cancel proposal`, `swap fee`, `OPx`) over common ones that collide (`extension`, `IBAN`, `Rain`).
+4. **Search ranks loosely.** The same few hub tickets come back for unrelated queries. Showing up in results is never a match: read the ticket before using it. Follow links inside a matched ticket, since related tickets cite each other.
+5. **Classify:**
+   - *Closes*: doing the ticket's fix or done-when literally makes the claim true, and it is not completed or canceled. A ticket that says "fix the code or change the copy" closes either way. Attach it as a task with its ticket and state, and a `doneWhen` naming the check that will prove it.
+   - *Context*: it decided or explains something about the claim but would not close it. Covers part of the gap, or is completed while the gap persists, or depends on another ticket's decision. Link it with a `note` saying what it decided, or what it fixed and why the gap survived.
+   - *Nothing*: say which queries you tried. Gaps in internal systems, CI, and infrastructure rarely have tickets. Draft a task only when asked to plan.
+6. Report how many gaps got closing work, context only, and nothing.
+
+## The explorer
+
+`tree.py serve TREE --repos DIR` serves it at `http://127.0.0.1:4747`. It reads the tree files and checks them for changes every two seconds, so edits by an agent show up while it is open. A person can file and clear bugs, verify a leaf, agree to a definition, change a status, and add a part. Each one runs the same command as above and changes the JSON, which they commit as usual. It binds to localhost only and accepts edits only from its own page.
+
+Its Code view maps the code itself: every product file in the cited repos, sized by lines and colored by the strongest claim that cites it (directly or through its test). Gray files are code no claim covers. Use it to find where to write claims next.
+
+When the person asks to see the tree, start it in the background and give them the link. Do not commit anything for them.
+
+## The keeper app
+
+`keeper/` in this repo is a desktop app around the explorer with a keeper agent and Linear. The keeper grades the tree and drafts tasks, with read-only access to code, write access only to the tree's JSON, and no way to file a ticket. A person files each draft to Linear with one click, and the app pulls each ticket's state back into the tree every minute. Setup is in `keeper/README.md`.
