@@ -24,18 +24,18 @@ Every skill ends in a page you scroll one slide at a time. Each open decision is
 In Claude Code:
 
 ```
-/plugin install claims --marketplace 0xSplits/claims
+/plugin install claims --marketplace 0xdiid/claims
 ```
 
 On Claude Code older than 2.1.275, add the marketplace first:
 
 ```
-/plugin marketplace add 0xSplits/claims
-/plugin install claims@splits
+/plugin marketplace add 0xdiid/claims
+/plugin install claims@diid
 ```
 
-The skills then run as `/claims:claim`, `/claims:audit-claims`, and so on. Get updates with `/plugin marketplace update splits`.
+The skills then run as `/claims:claim`, `/claims:audit-claims`, and so on. Get updates with `/plugin marketplace update diid`.
 
-For other agents, such as Cursor or Codex: `npx skills add 0xSplits/claims`.
+For other agents, such as Cursor or Codex: `npx skills add 0xdiid/claims`.
 
 The scripts need only Python 3. Check them with `python3 skills/claim/check.py --self-test` and `python3 skills/tree/tree.py --self-test`. The keeper app's tests run with `pnpm test` in `keeper/`.

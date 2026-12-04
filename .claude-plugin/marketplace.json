@@ -1,8 +1,8 @@
 {
-  "name": "splits",
-  "description": "Agent skills from Splits",
+  "name": "diid",
+  "description": "Agent skills for claim trees",
   "owner": {
-    "name": "Splits"
+    "name": "diid"
   },
   "plugins": [
     {
