@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { createSdkMcpServer, query, tool, type CanUseTool, type PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
 import { modelEnv, type Config } from './config.js'
@@ -76,9 +76,10 @@ export function keeperTools(cfg: Config, linear: Linear) {
     tool('git', 'Read-only git in one checkout under the workspace: log, show, diff, grep, ls-files, ls-tree, rev-parse, blame. Read the default branch with `show origin/HEAD:<path>`; a checkout may have another branch checked out.',
       { repo: z.string().describe('Checkout folder name, e.g. app'), args: z.array(z.string()) },
       safe(async ({ repo: name, args }) => {
-        const problem = gitProblem(args)
+        const dir = repo(name)
+        const problem = gitProblem(args, dir)
         if (problem) return text(problem, true)
-        return result(await run('git', ['-C', repo(name), '--no-pager', ...args]))
+        return result(await run('git', ['-C', dir, '--no-pager', ...args]))
       })),
     tool('fetch', cfg.managed
       ? 'Bring the workspace up to date: clone any repo the tree cites that is missing, fetch, and check out each default branch. Pass repo as owner/name to update or clone just that one.'
@@ -118,6 +119,9 @@ export function permissions(cfg: Config): CanUseTool {
     if (name.startsWith('mcp__keeper__')) return mcpServer?.source === 'sdk' ? allow(input) : deny('Unknown tool server')
     if (name === 'Read' || name === 'Grep' || name === 'Glob') {
       const p = String(input.file_path ?? input.path ?? cfg.repos)
+      // A glob pattern can carry its own folder, which the path check would not see.
+      const pattern = name === 'Glob' ? String(input.pattern ?? '') : ''
+      if (isAbsolute(pattern) || pattern.split('/').includes('..')) return deny('Give the folder as path and keep the pattern relative to it')
       return inside(p, cfg.repos) || inside(p, treeDir) || inside(p, join(CLAIMS, 'skills')) ? allow(input) : deny(`${p} is outside the workspace`)
     }
     if (name === 'Edit' || name === 'Write') {
