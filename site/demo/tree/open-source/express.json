@@ -1,0 +1,522 @@
+{
+  "root": "express",
+  "claims": {
+    "express": {
+      "claim": "Express v5.3.0 does what its README says",
+      "basis": "The README's Features list (robust routing, high performance, test coverage, HTTP helpers, 14+ template engines, content negotiation, an app generator) and its Node.js 18+ requirement.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 72,
+          "label": "Features list"
+        }
+      ],
+      "children": [
+        "routing",
+        "performance",
+        "testing",
+        "helpers",
+        "views",
+        "negotiation",
+        "generator"
+      ]
+    },
+    "routing": {
+      "claim": "Express routing is robust",
+      "basis": "What a router must do: dispatch by method and path, capture params and wildcards, mount sub-apps, and route sync and async errors.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 73,
+          "label": "Robust routing"
+        }
+      ],
+      "children": [
+        "route-methods",
+        "route-params",
+        "route-wildcards",
+        "route-mount",
+        "route-async-errors",
+        "route-error-middleware"
+      ]
+    },
+    "route-methods": {
+      "claim": "A route registered for an HTTP method answers requests with that method",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.router.js",
+          "line": 55,
+          "label": "200 for every method in the methods list"
+        }
+      ]
+    },
+    "route-params": {
+      "claim": "A named segment like :user is captured into req.params",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.router.js",
+          "line": 602,
+          "label": "expects req.params.user 'tj'"
+        }
+      ]
+    },
+    "route-wildcards": {
+      "claim": "A *name wildcard captures many path segments",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.router.js",
+          "line": 726,
+          "label": "expects '1/2/3/4'"
+        }
+      ]
+    },
+    "route-mount": {
+      "claim": "An app or router mounted at a path serves its routes under that path",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.use.js",
+          "line": 56,
+          "label": "/blog served by mounted app"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.use.js",
+          "line": 60,
+          "label": "/forum served by mounted app"
+        }
+      ]
+    },
+    "route-async-errors": {
+      "claim": "A rejected promise from a handler reaches the error middleware",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.router.js",
+          "line": 982,
+          "label": "expects 'saw Error: boom!'"
+        }
+      ]
+    },
+    "route-error-middleware": {
+      "claim": "Error middleware runs only when an error is propagated",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.routes.error.js",
+          "line": 50,
+          "label": "plain handler skipped"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.routes.error.js",
+          "line": 52,
+          "label": "error handler called"
+        }
+      ]
+    },
+    "performance": {
+      "claim": "Express request handling performance is measured and guarded against regressions",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 74,
+          "label": "Focus on high performance"
+        }
+      ],
+      "grade": "gap",
+      "note": "No benchmarks directory at this tag (package.json still excludes one from coverage) and no performance job in .github/workflows. Nothing fails if a change makes Express slower. No ticket."
+    },
+    "testing": {
+      "claim": "Express is thoroughly tested on the Node.js versions it supports",
+      "basis": "The README's 'Super-high test coverage' feature and 'Node.js 18 or higher is required'.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 75,
+          "label": "Super-high test coverage"
+        }
+      ],
+      "children": [
+        "node-versions",
+        "coverage"
+      ]
+    },
+    "node-versions": {
+      "claim": "The test suite passes on every Node.js major from 18 up, on Linux and Windows",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 56,
+          "label": "Node.js 18 or higher is required"
+        }
+      ],
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": ".github/workflows/ci.yml",
+          "line": 49,
+          "label": "CI matrix Node 18 to 26"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": ".github/workflows/ci.yml",
+          "line": 48,
+          "label": "ubuntu and windows"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "package.json",
+          "line": 83,
+          "label": "engines node >= 18"
+        }
+      ]
+    },
+    "coverage": {
+      "claim": "Test coverage stays super-high",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "package.json",
+          "line": 95,
+          "label": "test-ci runs nyc"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": ".github/workflows/ci.yml",
+          "line": 115,
+          "label": "uploads to Coveralls"
+        }
+      ],
+      "note": "Coverage is measured on every CI run and reported to Coveralls, but no threshold is set (no nyc check-coverage), so a drop never fails CI."
+    },
+    "helpers": {
+      "claim": "Express provides HTTP helpers for common responses",
+      "basis": "README 'HTTP helpers (redirection, caching, etc)', read as the helpers the Express API docs list most prominently: redirect, conditional caching, cookies, downloads, static files, and body parsing.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 76,
+          "label": "HTTP helpers (redirection, caching, etc)"
+        }
+      ],
+      "children": [
+        "redirect",
+        "caching",
+        "cookies",
+        "download",
+        "static",
+        "json-body"
+      ]
+    },
+    "redirect": {
+      "claim": "res.redirect sends a 302 with a Location header by default",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.redirect.js",
+          "line": 18,
+          "label": "expects Location header"
+        }
+      ]
+    },
+    "caching": {
+      "claim": "res.send answers 304 Not Modified when If-None-Match matches the ETag",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.send.js",
+          "line": 343,
+          "label": "expects 304"
+        },
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.send.js",
+          "line": 95,
+          "label": "expects a generated weak ETag"
+        }
+      ]
+    },
+    "cookies": {
+      "claim": "res.cookie sets a Set-Cookie header",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.cookie.js",
+          "line": 33,
+          "label": "expects 'name=tobi; Path=/'"
+        }
+      ]
+    },
+    "download": {
+      "claim": "res.download sends a file as an attachment",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.download.js",
+          "line": 27,
+          "label": "expects Content-Disposition attachment"
+        }
+      ]
+    },
+    "static": {
+      "claim": "express.static serves files from a directory",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/express.static.js",
+          "line": 33,
+          "label": "expects file body"
+        }
+      ]
+    },
+    "json-body": {
+      "claim": "express.json parses a JSON request body into req.body",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/express.json.js",
+          "line": 16,
+          "label": "echoes parsed body"
+        }
+      ]
+    },
+    "views": {
+      "claim": "Express renders views through pluggable template engines",
+      "basis": "README 'View system supporting 14+ template engines' and the Philosophy section on @ladjs/consolidate.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 77,
+          "label": "View system supporting 14+ template engines"
+        }
+      ],
+      "children": [
+        "engine-register",
+        "res-render",
+        "view-cache",
+        "fourteen-engines"
+      ]
+    },
+    "engine-register": {
+      "claim": "app.engine maps a file extension to a render function",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.engine.js",
+          "line": 27,
+          "label": "asserts rendered '<p>tobi</p>'"
+        }
+      ]
+    },
+    "res-render": {
+      "claim": "res.render renders a view by name using the 'view engine' setting",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.render.js",
+          "line": 145,
+          "label": "expects rendered email template"
+        }
+      ]
+    },
+    "view-cache": {
+      "claim": "With 'view cache' on, a view is looked up once and reused",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/app.render.js",
+          "line": 283,
+          "label": "asserts View constructed once"
+        }
+      ]
+    },
+    "fourteen-engines": {
+      "claim": "Express works with 14 or more template engines",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 126,
+          "label": "14 template engines via @ladjs/consolidate"
+        }
+      ],
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/acceptance/ejs.js",
+          "line": 11,
+          "label": "ejs example renders"
+        }
+      ],
+      "note": "Only ejs is exercised (through examples/ejs) plus hand-written test engines. @ladjs/consolidate is not a dependency and nothing here tests the other 13."
+    },
+    "negotiation": {
+      "claim": "Express negotiates content by the request's Accept header",
+      "basis": "README 'Content negotiation', read as res.format and req.accepts, the two negotiation APIs Express exposes.",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 78,
+          "label": "Content negotiation"
+        }
+      ],
+      "children": [
+        "format-qvalues",
+        "format-vary",
+        "format-406",
+        "req-accepts"
+      ]
+    },
+    "format-qvalues": {
+      "claim": "res.format picks the handler with the highest Accept q-value",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.format.js",
+          "line": 187,
+          "label": "expects JSON over q=.5 html"
+        }
+      ]
+    },
+    "format-vary": {
+      "claim": "res.format sets Vary: Accept",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.format.js",
+          "line": 228,
+          "label": "expects Vary: Accept"
+        }
+      ]
+    },
+    "format-406": {
+      "claim": "res.format responds 406 when no type matches",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/res.format.js",
+          "line": 245,
+          "label": "expects 406"
+        }
+      ]
+    },
+    "req-accepts": {
+      "claim": "req.accepts reports whether a type is acceptable",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "test/req.accepts.js",
+          "line": 30,
+          "label": "expects 'yes' for json"
+        }
+      ]
+    },
+    "generator": {
+      "claim": "An executable generates Express v5 applications quickly",
+      "source": [
+        {
+          "repo": "expressjs/express",
+          "sha": "cf6722bf89a86905281d9160b6482e08166b5ef0",
+          "path": "Readme.md",
+          "line": 79,
+          "label": "Executable for generating applications quickly"
+        }
+      ],
+      "grade": "gap",
+      "note": "No executable ships in this package (package.json has no bin). The README points to the separate express-generator@4 package and installs it at major 4 (Readme.md line 96). Nothing in this repo tests it. No ticket."
+    }
+  }
+}

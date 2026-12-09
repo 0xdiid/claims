@@ -1,0 +1,16 @@
+{
+  "root": "mission",
+  "claims": {
+    "mission": {
+      "claim": "Well-known open-source libraries do what their docs promise",
+      "basis": "A demo of the claims plugin: each library's README and docs, graded against its code and tests at a pinned release.",
+      "children": [
+        "open-source"
+      ]
+    },
+    "open-source": {
+      "claim": "Each library does what its README says",
+      "ref": "open-source.json"
+    }
+  }
+}

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims docs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./">Claims</a>
+  <a href="docs.html" aria-current="page">Docs</a>
+  <a href="demo/">Demo</a>
+  <a href="https://github.com/0xdiid/claims">GitHub</a>
+</nav>
+<main class="docs">
+<aside>
+  <a href="#install">Install</a>
+  <a href="#model">The model</a>
+  <a href="#skills">Skills</a>
+  <a href="#tree">The global tree</a>
+  <a href="#grade">Report cards</a>
+  <a href="#keeper">The keeper</a>
+  <a href="#close">Closing claims</a>
+  <a href="#explorer">The explorer</a>
+  <a href="#app">The desktop app</a>
+  <a href="#format">File format</a>
+  <a href="#commands">Commands</a>
+  <a href="#ci">In CI</a>
+</aside>
+<article>
+<h1>Documentation</h1>
+<p class="lede">Claims is a set of agent skills, two Python scripts, and a desktop app. The scripts need only Python 3.</p>
+
+<h2 id="install">Install</h2>
+<p>In Claude Code:</p>
+<pre><code>/plugin install claims --marketplace 0xdiid/claims</code></pre>
+<p>On Claude Code older than 2.1.275, add the marketplace first:</p>
+<pre><code>/plugin marketplace add 0xdiid/claims
+/plugin install claims@diid</code></pre>
+<p>The skills run as <code>/claims:claim</code>, <code>/claims:keeper</code>, and so on. Update with <code>/plugin marketplace update diid</code>. For Cursor, Codex, and other agents: <code>npx skills add 0xdiid/claims</code>.</p>
+
+<h2 id="model">The model</h2>
+<h3>Claims and trees</h3>
+<p>A claim is one declarative sentence someone could test: "Exports finish for tables of any size". A branch breaks a claim into 2 to 7 children that together make it true. A leaf is one behavior on one surface, graded against the code. A ref points at another tree file, so trees join into one.</p>
+<h3>Grades</h3>
+<table>
+  <tr><th>Grade</th><th>Means</th></tr>
+  <tr><td><code>proven</code></td><td>A test, lint rule, type rule, or probe enforces it, and the evidence links the asserting line.</td></tr>
+  <tr><td><code>partial</code></td><td>A check runs the path but does not assert the claim, or covers only part of it.</td></tr>
+  <tr><td><code>asserted</code></td><td>Only a comment, a doc, or a one-off read says so.</td></tr>
+  <tr><td><code>gap</code></td><td>The code does not do it.</td></tr>
+</table>
+<p>A branch takes its weakest child's grade, and stays capped at <code>asserted</code> until a person agrees its children cover it (a review, stamped with a digest of the wording, so any rewording voids it).</p>
+<h3>Strength</h3>
+<p>Each leaf also has a strength, from <code>enforcedBy</code>: planned, agent-verified (<code>agent</code>, <code>comment</code>), human-verified (<code>review</code>), integration tested (<code>integration</code>, <code>probe</code>), or unit tested / formal (<code>unit</code>, <code>lint</code>, <code>type</code>, <code>formal</code>). The explorer colors by strength.</p>
+<h3>Status</h3>
+<p>A tree can hold more than what is true today. Each claim is <code>shipped</code>, <code>planned</code>, <code>proposed</code> (an idea), or <code>cut</code>. Only shipped claims count toward the grade, so a gap in one is a bug, and plans sit in the same tree without turning it red.</p>
+<h3>Bugs</h3>
+<p>A person can file a bug on any claim. It turns that claim and everything above it red until it is cleared, without touching the claim's own grade, so clearing it restores what was there.</p>
+
+<h2 id="skills">Skills</h2>
+<table>
+  <tr><th>Skill</th><th>What it does</th></tr>
+  <tr><td><code>claim</code></td><td>Break a claim into a reviewed tree of sub-claims one level at a time, grade each leaf against the code, and draw it as a page.</td></tr>
+  <tr><td><code>audit-claims</code></td><td>Collect what the website, docs, and app tell users into claim trees, grade them, and rank what is false or mislabeled.</td></tr>
+  <tr><td><code>investigate-claims</code></td><td>Map a competitor's claims against their code, then grade the same claims against yours.</td></tr>
+  <tr><td><code>keeper</code></td><td>Keep the global tree: set it up, refresh and grade it, plan features and gaps into tasks, file them to Linear, link tickets and PRDs, and serve the explorer.</td></tr>
+  <tr><td><code>close-claim</code></td><td>Work a ticket the keeper planned: write the check its "done when" names, make it pass, and open a PR.</td></tr>
+  <tr><td><code>claim-deck</code></td><td>Build a one-slide-per-claim review page for a pull request, with evidence grades and diagrams.</td></tr>
+</table>
+<p>Every skill ends in a page you scroll one slide at a time. Each open decision is a slide with a diagram of what it is about and the options, recommended first.</p>
+
+<h2 id="tree">The global tree</h2>
+<p>The global tree is one claim tree whose root is the mission. It lives in its own data-only repo, apart from the code it grades, because its evidence links pin a repo and a commit and so can point into all of them.</p>
+<pre><code>mission.json              root: the mission statement
+features.json             one ref per feature we sell     -&gt; features/&lt;name&gt;.json
+open-source.json          one ref per public repo         -&gt; open-source/&lt;repo&gt;.json
+internal.json             deploys, component library, ... -&gt; internal/&lt;name&gt;.json</code></pre>
+<p>While a global tree exists, <code>claim</code>, <code>audit-claims</code>, and planning write their trees into it, under the area they belong to.</p>
+
+<h2 id="grade">Report cards</h2>
+<p><code>tree.py card</code> grades the tree, or any branch, with a letter. Each counted leaf scores by strength: unit or formal 1, integration 0.95, human-verified 0.8, agent-verified 0.7, and a gap or open leaf 0. The mean gives A from 90%, B from 80%, C from 70%, D from 60%.</p>
+<ul>
+  <li>An open bug caps the letter at D.</li>
+  <li>A branch whose definition nobody agreed to caps it at B, and so does stale evidence on more than a quarter of tracked leaves.</li>
+  <li>When more than half the leaves rest only on a one-off read, the card says so.</li>
+</ul>
+<p>Below the card is the work queue: bugs, gaps, unreviewed definitions, stale evidence, open leaves, and agent-only leaves.</p>
+
+<h2 id="keeper">The keeper</h2>
+<p>The keeper keeps the tree true and plans the work. It never writes code or opens pull requests. Run it with <code>/claims:keeper</code>, or hand background work (refresh, grade, connect) to the plugin's <code>keeper</code> subagent.</p>
+<h3>Refresh</h3>
+<p>Work the queue top-down: grade each stale leaf again at the repo's current default branch and re-pin its links, look for a test behind each agent-only leaf, grade open leaves, re-run probes, and report the letter before and after.</p>
+<h3>Plan</h3>
+<p>From a feature request: write the launch claim, decompose it into a reviewed tree, grade it against today's code, settle open assumptions, then draft one task per gap, each with a "done when" that names the test that would prove it.</p>
+<h3>File</h3>
+<p>Filing is the person's call. In Claude Code the keeper files only the drafts you name, through a Linear connector, one issue per call, and records each on the tree with <code>tree.py track</code>. In the desktop app the keeper has no filing tool: you click File.</p>
+<h3>Connect the dots</h3>
+<p>The tree is the company's memory of what was promised and why. The keeper links the tickets, PRDs, PRs, and threads that decided each claim, and attaches existing tickets that would close a gap before drafting new ones.</p>
+
+<h2 id="close">Closing claims</h2>
+<p><code>/claims:close-claim PE-123</code> reads the ticket's claim and "done when", writes that check first and watches it fail, makes the smallest change that passes it, and opens a PR that names the claim, with a claim deck for review. It never edits the tree: the keeper sees the merge and grades the claim again.</p>
+
+<h2 id="explorer">The explorer</h2>
+<pre><code>python3 skills/keeper/tree.py serve mission.json --repos ~/code</code></pre>
+<p>Serves the tree at <code>http://127.0.0.1:4747</code>, drawn and colored by strength, and reloads as agents edit the files. A person can file and clear bugs, verify a leaf, agree to a definition, change a status, and add a part. The Code view maps every product file in the cited repos, colored by the strongest claim that covers it, so gray files show where to write claims next. It binds to localhost only, so a private tree is never published. <a href="demo/">The demo</a> is a read-only snapshot of the same page.</p>
+
+<h2 id="app">The desktop app</h2>
+<p><code>keeper/</code> wraps the explorer in an Electron app with a keeper agent beside it. The agent reads its own clones of every repo the tree cites, kept on each default branch, can edit only the tree's JSON, and searches Linear and Notion. Filing a draft is one click, and the app pulls each ticket's state back into the tree every minute.</p>
+<pre><code>cd keeper
+pnpm install
+pnpm start</code></pre>
+<p>It runs on OpenRouter by default, or on Anthropic directly. Setup is in <a href="https://github.com/0xdiid/claims/blob/main/keeper/README.md">keeper/README.md</a>.</p>
+
+<h2 id="format">File format</h2>
+<p>One JSON file per root claim. The full reference is <a href="https://github.com/0xdiid/claims/blob/main/skills/claim/schema.md">schema.md</a>.</p>
+<pre><code>{
+  "root": "exports",
+  "claims": {
+    "exports": {
+      "claim": "Teams can export all of their data",
+      "basis": "Both products customers compare us with export every table as CSV.",
+      "children": ["csv", "large"],
+      "reviewed": { "by": "jane", "date": "2026-11-05", "digest": "9ac34e56b23e" }
+    },
+    "csv": {
+      "claim": "Every table can be downloaded as CSV",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [{ "repo": "acme/app", "sha": "1a2b3c4", "path": "src/export/csv.test.ts",
+                     "line": 42, "label": "asserts a CSV per table" }]
+    },
+    "large": {
+      "claim": "Exports finish for tables of any size",
+      "grade": "gap",
+      "note": "Tables over 100,000 rows time out."
+    }
+  }
+}</code></pre>
+
+<h2 id="commands">Commands</h2>
+<h3>check.py</h3>
+<pre><code>python3 skills/claim/check.py TREE.json                 # validate, grade, print the qualified claim
+python3 skills/claim/check.py TREE.json --html out.html # build the page
+python3 skills/claim/check.py TREE.json --stale         # leaves whose evidence changed since grading
+python3 skills/claim/check.py TREE.json --probe         # re-run probes of the running system
+python3 skills/claim/check.py TREE.json --diff main     # fail when a shipped claim grades worse</code></pre>
+<h3>tree.py</h3>
+<pre><code>tree.py card TREE [--node NODE] [--repos DIR]   # report card and work queue
+tree.py serve TREE [--repos DIR] [--port 4747]  # the explorer
+tree.py add TREE PARENT ID --claim TEXT [--status S] [--ref FILE]
+tree.py status TREE NODE shipped|planned|proposed|cut [--note TEXT]
+tree.py task TREE NODE --title TEXT --done-when TEXT --by NAME
+tree.py track TREE NODE --task N --state S [--ticket ID]
+tree.py link TREE NODE --url URL --label TEXT [--note TEXT]
+tree.py bug TREE NODE --note TEXT --by NAME     # a person's report
+tree.py verify TREE NODE --by NAME              # a person checked this leaf
+tree.py review TREE NODE --by NAME              # a person agrees the parts cover it
+tree.py own-blame TREE --repos DIR --by NAME    # owners from git blame</code></pre>
+<p>Every edit re-checks the whole tree and is undone if it adds a problem.</p>
+
+<h2 id="ci">In CI</h2>
+<p><code>check.py --diff &lt;rev&gt;</code> fails when a shipped claim grades worse than it did at that commit, and <code>--stale</code> names the claims whose evidence changed, so a CI job can keep a tree current without grading all of it again.</p>
+</article>
+</main>
+<footer>MIT licensed. <a href="https://github.com/0xdiid/claims">0xdiid/claims</a></footer>
+</body>
+</html>

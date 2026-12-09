@@ -1,0 +1,26 @@
+{
+  "root": "open-source",
+  "claims": {
+    "open-source": {
+      "claim": "Each library does what its README says",
+      "basis": "One child per library, each pinned to a release tag.",
+      "children": [
+        "requests",
+        "express",
+        "cobra"
+      ]
+    },
+    "requests": {
+      "claim": "Requests v2.34.2 does what its README says",
+      "ref": "open-source/requests.json"
+    },
+    "express": {
+      "claim": "Express v5.3.0 does what its README says",
+      "ref": "open-source/express.json"
+    },
+    "cobra": {
+      "claim": "Cobra v1.10.2 does what its README says",
+      "ref": "open-source/cobra.json"
+    }
+  }
+}

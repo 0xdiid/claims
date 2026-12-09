@@ -7,7 +7,7 @@ How it works is in `skills/keeper/SKILL.md` and `skills/claim/schema.md`. This f
 - Trees live in their own data-only repo, with `mission.json` at the top. This plugin stays a generic tool.
 - Strength ladder: planned < agent-verified < human-verified < integration tested < unit tested / formally verified. Gaps and bugs sit outside it, in red.
 - Bugs are a person's report, kept apart from a leaf's grade, so clearing one restores what was there.
-- The explorer runs locally (`tree.py serve`). No GitHub Pages, so a private tree is never published.
+- The explorer runs locally (`tree.py serve`), so a private tree is never published. The GitHub Pages site (`site/`) shows only a read-only snapshot of a demo tree of public libraries, pinned to release tags in `site/demo/repos.txt` and rebuilt by `site/build.sh`.
 - The keeper agent keeps the tree and plans; it never executes. Code changes come from other agents working from Linear tickets, which carry the claim key and a "done when". The keeper sees the merge in git and grades the claim again, so the ticket is the only handoff.
 - Filing a ticket is the person's call. The app's keeper has no tool that creates an issue, so no prompt can get it to file one; a person clicks File. In Claude Code, the `keeper` skill files through a Linear connector, one issue per call, only for drafts the person names in the conversation, and records each with `tree.py track`.
 - The keeper's role lives in `skills/keeper/SKILL.md`, which the app's prompt includes whole. The app's prompt adds only what differs there: its tools, its workspace, and that it cannot file.
