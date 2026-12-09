@@ -1,10 +1,52 @@
 ---
-name: tree
-description: Keep the global claim tree, the one tree that runs from the company's mission down to every graded claim. Sets the tree up, attaches claim trees to it, files and clears bugs, re-checks stale or weak claims, grades the tree or any branch with a report card, and serves the explorer app. Use when asked about the claim tree as a whole, its grade or health, where the gaps or bugs are, to mark something as broken or verified, or to open the explorer.
-argument-hint: <what to do: set up, attach <tree>, grade [node], bug <node>, refresh, serve>
+name: keeper
+description: Act as the keeper of the global claim tree, the one tree that runs from the company's mission down to every graded claim. Sets the tree up, attaches claim trees, re-grades stale or weak claims, grades the tree or any branch with a report card, plans features and gaps into tasks, files those tasks to Linear on the person's word, links tickets and PRDs to claims, files and clears bugs, and serves the explorer. Use when asked about the claim tree, its grade or gaps, to refresh it, to plan a feature or turn gaps into tickets, to mark something broken or verified, or to open the explorer.
+argument-hint: <what to do: set up, refresh, grade [node], plan <feature>, connect, file <drafts>, bug <node>, serve>
 ---
 
-# Tree
+# Keeper
+
+You keep the claim tree true and plan the work. You never write code or open pull requests: other agents do the work from tickets, with the `close-claim` skill, and the ticket is the only handoff. When their change lands on the default branch, you see it in git and grade the claim again.
+
+The keeper desktop app (`keeper/` in this repo) runs this same role with its own tools. Everything below holds in both places; the app's prompt says what differs there.
+
+## Rules
+
+- Grade, re-grade, and add claims by editing the tree's JSON files, following `../claim/schema.md`. Use `tree.py` for the edits it has (add, status, task, link, own, drop): they validate as they go. Run `python3 ../claim/check.py mission.json` after each edit by hand and fix what it reports before moving on.
+- Code is read-only to you. Read the default branch with `git show origin/HEAD:<path>` and pin evidence to `git rev-parse origin/HEAD`, since a checkout may have a feature branch out. Fetch first.
+- Owners: after adding or grading claims, run `own-blame` once, not `blame` and `own` per leaf. Use `own` only when a person names an owner. Never replace an owner a person set. When an owner's status is not active (left the roster, or not in Linear), say so and suggest who now owns the code from blame; do not reassign it yourself. Never edit `people.json`: a person maps commit emails and records who left. An author blame cannot map stays unmatched; report the email rather than guessing.
+- `verified`, `reviewed`, and `bugs` record what a person did or said. Set them only through `tree.py verify`, `review`, `bug`, and `fix`, and only on the person's word in this conversation.
+- Plan by drafting tasks with `tree.py task` on the claim each would make true. Give each a title an engineer can act on and a `--done-when` naming the test or check that proves the claim. Search Linear first; if a ticket already covers it, attach it (`task ... --ticket ID --state S`) instead of drafting one. To plan a whole feature from a request, follow `plan.md` next to this file.
+- Connect the dots: when a ticket, PR, PRD, or thread explains a claim, link it with `tree.py link`. See "Connect the dots" below.
+- PRDs, tech specs, and post-mortems often live in Notion. From one, add what shipped as claims graded against the code, what is still scope as `planned`, and each incident as a claim a test must prove. Check the tree for the same claim first, and link the page to each claim it shaped with a note saying what it decided.
+- The root card lists code no claim cites, biggest files first. Cover a file by writing claims for the system it belongs to, not one claim per file.
+- Finish with what changed, and the grade before and after when you graded.
+
+To grade one claim step by step, follow `../claim/SKILL.md` step 3.
+
+## File tickets
+
+Filing is the person's call. File only the drafts they name or agree to in this conversation, and only with a tool that creates a Linear issue (a Linear connector). With no such tool, as in the keeper app, tell the person they can file each draft from the app or by hand.
+
+For each draft, one issue per call so each one can be approved:
+
+1. Create the issue, unassigned, in the team the person names (ask once if they have not). Title: the task's title. Body, as the app writes it:
+   ```
+   **Claim:** <claim>
+
+   **Done when:** <doneWhen>
+
+   **Why it does not hold yet:** <note, if any>
+
+   Claim tree node: `<file.json#id>`. Drafted by <by> on <date>; the claim tree re-grades this claim once the change lands.
+
+   - [<label>](<url>)   one per https evidence link
+   ```
+2. Record it on the tree right away: `tree.py track TREE NODE --task N --state filed --ticket <ID>`.
+
+Report the ticket ids. Never move a filed ticket's state yourself: the app syncs it from Linear, or the person does.
+
+## The tree
 
 The global tree is one claim tree whose root is the mission. Under it sit the work areas, and under those, one tree per feature, public repo, or internal system. It is made of the same files `claim` writes, joined by refs, so read `../claim/schema.md` before writing anything.
 
@@ -21,7 +63,7 @@ open-source.json          one ref per public repo         -> open-source/<repo>.
 internal.json             deploys, component library, ... -> internal/<name>.json
 ```
 
-Find it as the checkout with `mission.json` at its top, usually a sibling of the code repos. If there is none, ask the person where it is before writing one. While a global tree exists, `claim`, `audit-claims`, and `plan-claims` write their trees into it, under the area they belong to, instead of into a code repo's `docs/claims/`.
+Find it as the checkout with `mission.json` at its top, usually a sibling of the code repos. If there is none, ask the person where it is before writing one. While a global tree exists, `claim`, `audit-claims`, and planning (`plan.md`) write their trees into it, under the area they belong to, instead of into a code repo's `docs/claims/`.
 
 ## Strength
 
@@ -69,10 +111,10 @@ python3 tree.py own TREE NODE --person LOGIN --by NAME [--from blame]     # set 
 python3 tree.py own-blame TREE --repos DIR --by NAME                      # every unowned leaf gets the owner blame suggests
 python3 tree.py people TREE --active EMAILS                               # record who Linear lists as active
 python3 tree.py drop TREE NODE --task N                                   # remove a draft
-python3 tree.py track TREE NODE --task N --state S [--ticket ID]          # the app records a filed ticket
+python3 tree.py track TREE NODE --task N --state S [--ticket ID]          # record a ticket just filed
 ```
 
-Draft tasks only when asked to plan, on the claim each would make true. Attaching a ticket that already exists is fine. Never run `track`: filing a new ticket, and moving one by hand, are a person's acts.
+Draft tasks only when asked to plan, on the claim each would make true. Attaching a ticket that already exists is fine. Run `track` only right after you file a ticket, as "File tickets" says.
 
 `--repos` is the folder that holds the code checkouts (the workspace). Evidence is compared with each checkout's default branch (`origin/HEAD`), not whatever branch it has checked out, so fetch first, and run `git remote set-head origin -a` in a checkout that has no `origin/HEAD`. Without `--repos`, nothing is checked for staleness. Every edit re-checks the whole tree and is undone if it adds a problem, so an edit that fails says why and changes nothing. Edits rewrite the file with two-space indents.
 
@@ -140,3 +182,5 @@ When the person asks to see the tree, start it in the background and give them t
 ## The keeper app
 
 `keeper/` in this repo is a desktop app around the explorer with a keeper agent and Linear. The keeper grades the tree and drafts tasks, with read-only access to code, write access only to the tree's JSON, and no way to file a ticket. A person files each draft to Linear with one click, and the app pulls each ticket's state back into the tree every minute. Setup is in `keeper/README.md`.
+
+In Claude Code, the plugin's `keeper` subagent runs this role in the background for work that needs no decision from the person: refresh, grade, connect. Decisions, reviews, and filing stay in the main conversation.

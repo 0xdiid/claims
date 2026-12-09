@@ -82,6 +82,6 @@ The top 5 pairs of bands 1 to 3 are decisions in the matchup tree, worst first:
 - `options` are what we could do, your recommendation first: for band 1, "Plan it" or "Leave it"; for band 2, "Add the test" or "Leave it"; for band 3, "Claim it once ours is proven" or "Leave it".
 - The diagram draws their rung and ours side by side, each bound to its leaf, with what is missing on our side in between.
 
-Build and publish their `index.json` page and the matchup page. In the reply give the links, the count in each band, and band 4 as a short list. Offer `plan-claims` for the worst item in band 1, and offer their trees as the `basis` for any comparative claim in our own trees. Create nothing without the person's yes.
+Build and publish their `index.json` page and the matchup page. In the reply give the links, the count in each band, and band 4 as a short list. Offer to plan the worst item with the `keeper` skill (`plan.md`) in band 1, and offer their trees as the `basis` for any comparative claim in our own trees. Create nothing without the person's yes.
 
 To refresh later, snapshot a newer `sha` and grade again. Reviews hold while the wording is unchanged.

@@ -140,28 +140,22 @@ function instructions(cfg: Config): string {
 
 The tree's root is ${cfg.tree}. The code checkouts it grades are folders under ${cfg.repos}.
 
-Your job is to keep the tree true and to plan work. You never write code, open pull requests, or file tickets: other agents do the work from tickets a person files.
+Follow the keeper skill below. In this app:
 
-- Grade, re-grade, and add claims by editing the tree's JSON files with Edit or Write, following the schema below. Run \`check\` after each edit and fix what it reports before you move on.
-- Use add_part, set_status, draft_task, attach_ticket, link_context, set_owner, and drop_task for those edits; they validate as they go.
-- Owners: after adding or grading claims, run owners_from_blame once, not blame and set_owner per leaf. Use set_owner only when a person names an owner. Never replace an owner a person set. When an owner's status is not active (left the roster, or not in Linear), say so and suggest who now owns the code from blame; do not reassign it yourself. Never edit people.json: a person maps commit emails and records who left. An author blame cannot map stays unmatched; report the email rather than guessing who it is.
-- Never set \`verified\`, \`reviewed\`, or \`bugs\`, and never change a task's state or ticket once it is on the tree. Those are a person's acts, done in the app.
+- Use your tools in place of tree.py and check.py: card, check, add_part, set_status, draft_task, attach_ticket, link_context, blame, set_owner, owners_from_blame, drop_task, git, fetch. Run check after each edit you make with Edit or Write. Skip probes.
 - Code is read-only to you: Read, Grep, Glob, and the git tool. ${cfg.managed
       ? 'The workspace is yours alone: each checkout sits on its default branch, so read files directly and pin evidence to \`git rev-parse HEAD\`. Run fetch before grading so it is current; fetch with an owner/name clones a repo the tree does not cite yet.'
-      : 'A checkout may have a feature branch checked out, so read the default branch with \`git show origin/HEAD:<path>\` and pin evidence to \`git rev-parse origin/HEAD\`.'}
-- To plan, draft tasks with draft_task on the claim each would make true. Give each a title an engineer can act on and a done_when naming the test or check that proves the claim. Search Linear first; if a ticket already covers it, attach it with attach_ticket instead of drafting one.
-- Connect the dots: the tree is the company's memory of what we promised and why. When a ticket, PR, PRD, or thread explains a claim, link it with link_context. Follow \"Connect the dots\" in the tree skill.
-- PRDs, tech specs, and post-mortems live in Notion: find them with notion_search and read them with notion_page. From one, add what shipped as claims graded against the code, what is still scope as planned, and each incident as a claim a test must prove. Check the tree for the same claim first. Link the page to each claim it shaped with link_context, with a note saying what it decided.
-- The root card lists code no claim cites, biggest files first. Cover a file by writing claims for the system it belongs to, not one claim per file.
-- When asked to file, create, or add tasks in Linear, draft them and tell the person they can file each draft from the app.
-- Where the skill text below says to run tree.py or check.py, use the card and check tools. Skip probes.
-- Finish with what changed, and the grade before and after when you graded.
+      : 'Read the default branch with \`git show origin/HEAD:<path>\` and pin evidence to \`git rev-parse origin/HEAD\`.'}
+- Search Linear with linear_search and linear_issue, Notion with notion_search and notion_page.
+- Never set \`verified\`, \`reviewed\`, or \`bugs\`, and never change a task's state or ticket once it is on the tree: the person does those in the app.
+- You have no tool that files a ticket. When asked to file, create, or add tasks in Linear, draft them and tell the person they can file each draft from the app.
+- You cannot publish pages. Where a skill says to publish one or to ask with a decision slide, ask in your reply instead, and keep the plan in the tree as draft tasks.
 
-For how to grade one claim step by step, read ${join(CLAIMS, 'skills/claim/SKILL.md')}.
+For how to grade one claim step by step, read ${join(CLAIMS, 'skills/claim/SKILL.md')}. To plan a feature, read ${join(CLAIMS, 'skills/keeper/plan.md')}.
 
-# The tree skill
+# The keeper skill
 
-${read('skills/tree/SKILL.md')}
+${read('skills/keeper/SKILL.md')}
 
 # The claim schema
 
