@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims: check what your product promises against its code</title>
+<meta name="description" content="Agent skills and a desktop app that turn what a product promises into a tree of claims, each graded against the code and tests that prove it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="./">Claims</a>
+  <a href="docs.html">Docs</a>
+  <a href="demo/">Demo</a>
+  <a href="https://github.com/0xdiid/claims">GitHub</a>
+</nav>
+<main>
+  <h1>Prove what your product promises.</h1>
+  <p class="lede">Claims turns what you tell users, in the README, the docs, the pricing page, into a tree of sentences, and grades each one against the code and tests that make it true. Gaps show up red. The rest show how strongly they are checked.</p>
+  <div class="cta">
+    <a class="btn primary" href="demo/">Explore a real tree</a>
+    <a class="btn" href="docs.html#install">Install the plugin</a>
+  </div>
+
+  <h2>A claim is true when it is proven</h2>
+  <p class="muted">Each claim breaks into parts until every part is one behavior on one surface. Each part is graded by the check that enforces it, and a branch is only as strong as its weakest part.</p>
+  <div class="ladder">
+    <div style="--c: var(--gap)"><b>Gap</b>The code does not do it, or a person filed a bug.</div>
+    <div style="--c: var(--agent)"><b>Agent-verified</b>An agent read the code once. Nothing re-checks it.</div>
+    <div style="--c: var(--human)"><b>Human-verified</b>A person checked it, once.</div>
+    <div style="--c: var(--integration)"><b>Integration tested</b>A test runs it against real services.</div>
+    <div style="--c: var(--unit)"><b>Unit / formal</b>A test, lint rule, type, or proof enforces it.</div>
+  </div>
+
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card"><h3>Claim trees</h3><p>Break any claim into reviewed parts, grade each against the code with a pinned evidence link, and read it as a page with one slide per decision.</p></div>
+    <div class="card"><h3>Audits</h3><p>Collect every promise the site, docs, and app make, grade them, and rank what is false or mislabeled.</p></div>
+    <div class="card"><h3>A keeper for one global tree</h3><p>One tree from the mission down to every claim, graded with a report card, with a work queue of gaps, stale evidence, and unreviewed definitions.</p></div>
+    <div class="card"><h3>Plans that end in tests</h3><p>Turn a feature request into a launch claim and one task per gap, each with a "done when" that names the test that would prove it.</p></div>
+    <div class="card"><h3>Tickets closed by proof</h3><p>An agent picks up a ticket, writes the failing check first, makes it pass, and opens a PR with a claim deck for review.</p></div>
+    <div class="card"><h3>Competitor matchups</h3><p>Grade a competitor's claims against their code, then grade the same claims against yours.</p></div>
+  </div>
+
+  <h2>The loop</h2>
+  <p class="muted">The keeper plans and never writes code. Other agents do the work from tickets, and the ticket is the only handoff.</p>
+  <div class="loop">
+    <span>Keeper grades the tree</span><i>&rarr;</i>
+    <span>drafts a task per gap</span><i>&rarr;</i>
+    <span>a person files it</span><i>&rarr;</i>
+    <span>close-claim writes the test and the fix</span><i>&rarr;</i>
+    <span>PR merges</span><i>&rarr;</i>
+    <span>keeper grades it again</span>
+  </div>
+
+  <h2>Two ways to run it</h2>
+  <div class="grid">
+    <div class="card"><h3>The Claude Code plugin</h3><p>Every skill runs in your agent, on your subscription. The keeper files the drafts you name through a Linear connector. Works with Cursor and Codex through <code>npx skills</code>.</p></div>
+    <div class="card"><h3>The keeper desktop app</h3><p>The explorer with a keeper agent beside it, read-only access to code, and one-click filing to Linear, with each ticket's state synced back into the tree.</p></div>
+  </div>
+
+  <h2>See it on real code</h2>
+  <p class="muted">The demo grades Requests, Express, and Cobra against their READMEs, each pinned to a release tag. Every leaf links to the line that proves it, or says why nothing does.</p>
+  <div class="cta"><a class="btn primary" href="demo/">Open the demo</a></div>
+</main>
+<footer>MIT licensed. <a href="https://github.com/0xdiid/claims">0xdiid/claims</a></footer>
+</body>
+</html>

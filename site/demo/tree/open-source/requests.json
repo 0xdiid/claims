@@ -1,0 +1,730 @@
+{
+  "root": "requests",
+  "claims": {
+    "requests": {
+      "claim": "Requests v2.34.2 does what its README says",
+      "basis": "The README's opening promise (easy HTTP/1.1, no manual query strings or form encoding, a json method), its 13-item Supported Features list, and its Python 3.10+ support line. Where the README is a bare bullet, the user docs in docs/user give its meaning.",
+      "children": [
+        "sending",
+        "connections",
+        "tls",
+        "auth",
+        "cookies",
+        "responses",
+        "python"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 40,
+          "label": "Supported Features list"
+        }
+      ]
+    },
+    "sending": {
+      "claim": "Requests builds an HTTP/1.1 request from plain Python values",
+      "basis": "README line 26 (query strings, form-encoded PUT and POST, json) and the Multi-part, Chunked and International bullets.",
+      "children": [
+        "params",
+        "form",
+        "json-body",
+        "multipart",
+        "chunked",
+        "intl"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 26,
+          "label": "send HTTP/1.1 requests extremely easily"
+        }
+      ]
+    },
+    "params": {
+      "claim": "A params dict is encoded into the URL's query string in order",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 176,
+          "label": "asserts ?z=1&a=1&k=1&d=1"
+        }
+      ]
+    },
+    "form": {
+      "claim": "A data dict is form-encoded into the request body",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 1078,
+          "label": "asserts body test=foo&test=baz"
+        }
+      ]
+    },
+    "json-body": {
+      "claim": "json= sends the value as a JSON body with an application/json content type",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2138,
+          "label": "asserts application/json content type"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2139,
+          "label": "asserts httpbin echoes the JSON"
+        }
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 26,
+          "label": "just use the json method"
+        }
+      ]
+    },
+    "multipart": {
+      "claim": "files= sends the upload as a multipart/form-data body",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 1866,
+          "label": "asserts multipart/form-data content type"
+        }
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 51,
+          "label": "Multi-part File Uploads"
+        }
+      ]
+    },
+    "chunked": {
+      "claim": "A generator body is sent with Transfer-Encoding: chunked",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_lowlevel.py",
+          "line": 36,
+          "label": "asserts chunked header against a local socket server"
+        }
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 56,
+          "label": "Chunked HTTP Requests"
+        }
+      ]
+    },
+    "intl": {
+      "claim": "International domains and URLs work without manual encoding",
+      "basis": "README bullet 'International Domains and URLs': both the host and the rest of the URL.",
+      "children": [
+        "idna",
+        "unicode-params"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 45,
+          "label": "International Domains and URLs"
+        }
+      ]
+    },
+    "idna": {
+      "claim": "A Unicode hostname is IDNA-encoded and a Unicode path is percent-encoded",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2776,
+          "label": "asserts prepared URL"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2742,
+          "label": "straße.de/straße case"
+        }
+      ]
+    },
+    "unicode-params": {
+      "claim": "Unicode query parameter names and values are sent correctly",
+      "grade": "partial",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 957,
+          "label": "sends Unicode params, asserts nothing"
+        }
+      ],
+      "note": "test_unicode_get only checks that the call does not raise; nothing asserts the encoded query the server receives."
+    },
+    "connections": {
+      "claim": "Requests reuses connections and bounds how long it waits on them",
+      "basis": "README bullets 'Keep-Alive & Connection Pooling', 'SOCKS Proxy Support' and 'Connection Timeouts', read with docs/user/advanced.rst and quickstart.rst.",
+      "children": [
+        "keepalive",
+        "pools",
+        "timeouts",
+        "socks"
+      ]
+    },
+    "keepalive": {
+      "claim": "A Session reuses an open connection for the next request to the same host",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "src/requests/adapters.py",
+          "line": 239,
+          "label": "init_poolmanager hands pooling to urllib3"
+        }
+      ],
+      "note": "Only the docs say keep-alive is automatic. No test asserts a second request reuses the socket.",
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "docs/user/advanced.rst",
+          "line": 339,
+          "label": "keep-alive is automatic within a session"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 44,
+          "label": "Keep-Alive & Connection Pooling"
+        }
+      ]
+    },
+    "pools": {
+      "claim": "A Session keeps a separate connection pool per TLS setting",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2931,
+          "label": "asserts two pools against a local TLS server"
+        }
+      ]
+    },
+    "timeouts": {
+      "claim": "Requests stops waiting on a slow server",
+      "basis": "README bullet 'Connection Timeouts' and the Timeouts section of docs/user/quickstart.rst.",
+      "children": [
+        "connect-timeout",
+        "read-timeout",
+        "default-timeout"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 53,
+          "label": "Connection Timeouts"
+        }
+      ]
+    },
+    "connect-timeout": {
+      "claim": "A connect timeout raises ConnectTimeout, which is also a Timeout",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2561,
+          "label": "asserts ConnectTimeout is a Timeout"
+        }
+      ],
+      "note": "Runs against a non-routable address (10.255.255.1), so it needs a real network stack."
+    },
+    "read-timeout": {
+      "claim": "A read timeout raises ReadTimeout when the server stalls",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2548,
+          "label": "fails if httpbin delay/10 does not time out"
+        }
+      ]
+    },
+    "default-timeout": {
+      "claim": "A request made without a timeout argument cannot hang forever",
+      "grade": "gap",
+      "note": "Deliberate: timeout defaults to None (sessions.py line 567), so a stalled server blocks forever. The docs tell callers to pass timeout on nearly every request. No ticket.",
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "docs/user/quickstart.rst",
+          "line": 533,
+          "label": "Nearly all production code should use this parameter"
+        }
+      ]
+    },
+    "socks": {
+      "claim": "Requests can send traffic through a SOCKS proxy",
+      "basis": "README bullet 'SOCKS Proxy Support'.",
+      "children": [
+        "socks-select",
+        "socks-tunnel"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 52,
+          "label": "SOCKS Proxy Support"
+        }
+      ]
+    },
+    "socks-select": {
+      "claim": "A socks5:// proxy is chosen per scheme and host from the proxies dict",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_utils.py",
+          "line": 565,
+          "label": "asserts select_proxy picks the socks5 URL"
+        }
+      ]
+    },
+    "socks-tunnel": {
+      "claim": "A request through a socks5:// proxy reaches its target via that proxy",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "src/requests/adapters.py",
+          "line": 285,
+          "label": "builds a urllib3 SOCKSProxyManager"
+        }
+      ],
+      "note": "No test runs a SOCKS server; the tunnel itself is urllib3 and PySocks code that the suite never exercises."
+    },
+    "tls": {
+      "claim": "Requests verifies TLS certificates the way a browser does",
+      "basis": "README bullet 'Browser-style TLS/SSL Verification', read as: reject untrusted chains, honor a supplied CA bundle, and match a browser's trust and revocation checks.",
+      "children": [
+        "tls-untrusted",
+        "tls-custom-ca",
+        "tls-trust-store",
+        "tls-revocation"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 47,
+          "label": "Browser-style TLS/SSL Verification"
+        }
+      ]
+    },
+    "tls-untrusted": {
+      "claim": "A certificate not signed by a trusted CA raises SSLError",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 1063,
+          "label": "asserts SSLError against local httpbin_secure"
+        }
+      ]
+    },
+    "tls-custom-ca": {
+      "claim": "verify=<path> trusts the CA bundle at that path",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2993,
+          "label": "asserts 200 with a custom CA against a local TLS server"
+        }
+      ]
+    },
+    "tls-trust-store": {
+      "claim": "Verification trusts the same CAs as the operating system",
+      "grade": "gap",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "src/requests/certs.py",
+          "line": 15,
+          "label": "default bundle comes from certifi"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "src/requests/utils.py",
+          "line": 82,
+          "label": "DEFAULT_CA_BUNDLE_PATH"
+        }
+      ],
+      "note": "Deliberate: the default bundle is certifi's copy of Mozilla's list, so CAs added to the OS store (corporate roots) are ignored unless REQUESTS_CA_BUNDLE is set. No ticket."
+    },
+    "tls-revocation": {
+      "claim": "A revoked certificate is rejected",
+      "grade": "gap",
+      "note": "No OCSP or CRL check: searched src/requests for ocsp, crl and truststore and found nothing. Browsers check revocation. No ticket."
+    },
+    "auth": {
+      "claim": "Requests sends credentials for Basic, Digest and .netrc",
+      "basis": "README bullets 'Basic & Digest Authentication' and 'Automatic honoring of .netrc'.",
+      "children": [
+        "basic",
+        "digest",
+        "netrc"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 48,
+          "label": "Basic & Digest Authentication"
+        }
+      ]
+    },
+    "basic": {
+      "claim": "auth=(user, pass) sends a correct Basic Authorization header",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 580,
+          "label": "asserts the encoded header for byte credentials"
+        }
+      ]
+    },
+    "digest": {
+      "claim": "HTTPDigestAuth answers a digest challenge and gets a 200",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 754,
+          "label": "asserts 200 from httpbin digest-auth for each algorithm"
+        }
+      ]
+    },
+    "netrc": {
+      "claim": "Credentials for the request's host are read from .netrc when none are given",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_utils.py",
+          "line": 163,
+          "label": "asserts netrc login for example.com"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_utils.py",
+          "line": 171,
+          "label": "asserts no credentials for a spoofed host"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 743,
+          "label": "asserts 200 via a real netrc file"
+        }
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 55,
+          "label": "Automatic honoring of .netrc"
+        }
+      ]
+    },
+    "cookies": {
+      "claim": "Cookies persist across a Session and behave like a dict",
+      "basis": "README bullets 'Sessions with Cookie Persistence' and 'Familiar dict-like Cookies'.",
+      "children": [
+        "cookie-persist",
+        "cookie-expire",
+        "cookie-dict"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 46,
+          "label": "Sessions with Cookie Persistence"
+        }
+      ]
+    },
+    "cookie-persist": {
+      "claim": "A cookie set by a response is stored on the Session",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 388,
+          "label": "asserts s.cookies after cookies/set"
+        }
+      ]
+    },
+    "cookie-expire": {
+      "claim": "A cookie the server expires is removed from the Session",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 404,
+          "label": "asserts foo not in s.cookies"
+        }
+      ]
+    },
+    "cookie-dict": {
+      "claim": "A cookie jar converts to a dict and supports len, keys and items",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 1305,
+          "label": "asserts len and dict conversions"
+        }
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 49,
+          "label": "Familiar dict-like Cookies"
+        }
+      ]
+    },
+    "responses": {
+      "claim": "Response bodies arrive decoded and can be streamed",
+      "basis": "README bullets 'Automatic Content Decompression and Decoding' and 'Streaming Downloads', plus the README example's r.text and r.json().",
+      "children": [
+        "gzip",
+        "charset",
+        "json-decode",
+        "streaming"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 50,
+          "label": "Automatic Content Decompression and Decoding"
+        }
+      ]
+    },
+    "gzip": {
+      "claim": "A gzip-encoded body is decompressed automatically",
+      "grade": "partial",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 944,
+          "label": "decodes httpbin gzip body, asserts nothing"
+        }
+      ],
+      "note": "test_decompress_gzip only checks that the body decodes as ASCII, not its contents. Deflate, brotli and zstd are not exercised at all."
+    },
+    "charset": {
+      "claim": "The text encoding is taken from the Content-Type charset",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_utils.py",
+          "line": 655,
+          "label": "asserts get_encoding_from_headers"
+        }
+      ]
+    },
+    "json-decode": {
+      "claim": "r.json() returns the decoded JSON body",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2139,
+          "label": "asserts r.json() from httpbin"
+        }
+      ]
+    },
+    "streaming": {
+      "claim": "stream=True lets a caller read a large body incrementally",
+      "basis": "README bullet 'Streaming Downloads'.",
+      "children": [
+        "stream-lines",
+        "stream-resume"
+      ],
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 54,
+          "label": "Streaming Downloads"
+        }
+      ]
+    },
+    "stream-lines": {
+      "claim": "iter_lines yields each line of a streamed body",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2157,
+          "label": "asserts 3 remaining lines from stream/4"
+        }
+      ]
+    },
+    "stream-resume": {
+      "claim": "A streamed body can be read across several iter_lines calls without losing lines",
+      "grade": "gap",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "tests/test_requests.py",
+          "line": 2174,
+          "label": "xfail: iter_lines is not reentrant safe"
+        }
+      ],
+      "note": "Known and marked xfail: a second iter_lines call drops data buffered by the first. No ticket linked in the test."
+    },
+    "python": {
+      "claim": "Requests runs on every Python from 3.10 up",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": ".github/workflows/run-tests.yml",
+          "line": 15,
+          "label": "CI matrix 3.10 to 3.15-dev"
+        },
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "pyproject.toml",
+          "line": 17,
+          "label": "requires-python >=3.10"
+        }
+      ],
+      "note": "CI runs the full suite on CPython 3.10 to 3.14, 3.14t, 3.15-dev and PyPy 3.11 (not on Windows).",
+      "source": [
+        {
+          "repo": "psf/requests",
+          "sha": "6e83187b8feb273ed4c6cdab5efd8d54901dfab3",
+          "path": "README.md",
+          "line": 38,
+          "label": "officially supports Python 3.10+"
+        }
+      ]
+    }
+  }
+}

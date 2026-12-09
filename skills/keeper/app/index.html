@@ -489,6 +489,7 @@ form textarea { min-height: 64px; resize: vertical; }
     selected = [...byUid.values()].find((n) => n.key === selectedKey)?.uid ?? '0';
     focus = [...byUid.values()].find((n) => n.key === focusKey && n.children)?.uid ?? '0';
     document.title = 'Claim Tree';
+    if (data.static) { $('live').hidden = true; $('liveText').textContent = data.static; }
     render(); renderWork();
     // A live reload must not wipe a form someone is typing into.
     const typing = [...document.querySelectorAll('#nodePane input:not([name=by]), #nodePane textarea')].some((el) => el.value && el.defaultValue !== el.value);
@@ -500,6 +501,7 @@ form textarea { min-height: 64px; resize: vertical; }
     data = { version: next.version, problems: true };
   }
   async function poll() {
+    if (data?.static) return; // a published snapshot has nothing to watch
     try {
       const res = await fetch('api/version', { cache: 'no-store' });
       const { version } = await res.json();

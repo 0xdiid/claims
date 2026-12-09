@@ -1,0 +1,710 @@
+{
+  "root": "cobra",
+  "claims": {
+    "cobra": {
+      "claim": "Cobra v1.10.2 does what its README says",
+      "basis": "The feature list under Overview in the README at v1.10.2 (lines 40 to 53). Each bullet becomes a branch; aliases sit with commands and grouping and custom help sit with help.",
+      "children": [
+        "commands",
+        "flags",
+        "suggestions",
+        "help",
+        "completion",
+        "manpages",
+        "viper"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 40,
+          "label": "Cobra provides:"
+        }
+      ]
+    },
+    "commands": {
+      "claim": "Apps are built from nested subcommands that can be reached by name or alias",
+      "basis": "README bullets on subcommand-based CLIs, nested subcommands, and command aliases.",
+      "children": [
+        "cmd-dispatch",
+        "cmd-nested",
+        "cmd-unknown",
+        "alias-runs",
+        "alias-help"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 41,
+          "label": "Easy subcommand-based CLIs"
+        }
+      ]
+    },
+    "cmd-dispatch": {
+      "claim": "Running `app child a b` runs the child command with its positional args",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 133,
+          "label": "TestChildCommand asserts child gets args one two"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 41,
+          "label": "app server, app fetch"
+        }
+      ]
+    },
+    "cmd-nested": {
+      "claim": "A grandchild command is reached through its parent's name",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 486,
+          "label": "TestGrandChildSameName asserts bar foo runs the grandchild"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 43,
+          "label": "Nested subcommands"
+        }
+      ]
+    },
+    "cmd-unknown": {
+      "claim": "An unknown subcommand of the root fails with an unknown command error",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 154,
+          "label": "TestRootExecuteUnknownCommand asserts exact error text"
+        }
+      ]
+    },
+    "alias-runs": {
+      "claim": "A command can be invoked by any of its aliases",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 300,
+          "label": "TestCommandAlias asserts tell times runs echo times"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 51,
+          "label": "Command aliases"
+        }
+      ]
+    },
+    "alias-help": {
+      "claim": "A command's help lists its aliases",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command.go",
+          "line": 1946,
+          "label": "default help template prints Aliases section"
+        }
+      ],
+      "note": "The default usage template renders an Aliases section, but no test checks help output for it."
+    },
+    "flags": {
+      "claim": "Flags are POSIX-style and scope as global, local, or cascading",
+      "basis": "README bullets on POSIX-compliant flags with short and long versions, and on global, local and cascading flags.",
+      "children": [
+        "flag-long",
+        "flag-short",
+        "flag-dashdash",
+        "flag-combined",
+        "flag-posix-order",
+        "flag-persistent",
+        "flag-local"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 42,
+          "label": "Fully POSIX-compliant flags"
+        }
+      ]
+    },
+    "flag-long": {
+      "claim": "A long flag is set with --name=value",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 518,
+          "label": "TestFlagLong asserts --sf=abc sets abc"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 42,
+          "label": "short & long versions"
+        }
+      ]
+    },
+    "flag-short": {
+      "claim": "A short flag is set with -x value or -xvalue",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 552,
+          "label": "TestFlagShort asserts -sabc sets abc"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 42,
+          "label": "short & long versions"
+        }
+      ]
+    },
+    "flag-dashdash": {
+      "claim": "A bare -- ends flag parsing and is recorded as the args position",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 512,
+          "label": "TestFlagLong asserts ArgsLenAtDash is 1"
+        }
+      ]
+    },
+    "flag-combined": {
+      "claim": "Boolean short flags can be combined as -abc",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "note": "Parsing is delegated to spf13/pflag. No test in this repo passes combined boolean shorthands; any coverage lives in pflag."
+    },
+    "flag-posix-order": {
+      "claim": "Option parsing stops at the first operand, as POSIX getopt does",
+      "grade": "gap",
+      "note": "Deliberate: Cobra parses flags anywhere on the line (GNU style) unless the app calls Flags().SetInterspersed(false). Long --flags are also a GNU extension, not POSIX. No ticket."
+    },
+    "flag-persistent": {
+      "claim": "A persistent flag on the root is accepted by its subcommands",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 845,
+          "label": "TestPersistentFlagsOnChild asserts -p8 reaches root flag via child"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 44,
+          "label": "Global, local and cascading flags"
+        }
+      ]
+    },
+    "flag-local": {
+      "claim": "A parent's local flag is rejected on a subcommand",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 597,
+          "label": "TestChildFlagWithParentLocalFlag asserts unknown shorthand"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 44,
+          "label": "Global, local and cascading flags"
+        }
+      ]
+    },
+    "suggestions": {
+      "claim": "A mistyped command gets a did you mean suggestion",
+      "basis": "README bullet on intelligent suggestions (app srver suggests app server).",
+      "children": [
+        "sugg-root",
+        "sugg-explicit",
+        "sugg-nested"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 45,
+          "label": "Intelligent suggestions"
+        }
+      ]
+    },
+    "sugg-root": {
+      "claim": "A typo of a root subcommand within Levenshtein distance 2 or a prefix suggests that subcommand",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 1471,
+          "label": "TestSuggestions asserts suggestion text per typo, and none when disabled"
+        }
+      ]
+    },
+    "sugg-explicit": {
+      "claim": "A command's SuggestFor words suggest it",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 1471,
+          "label": "TestSuggestions maps counts to times"
+        }
+      ]
+    },
+    "sugg-nested": {
+      "claim": "A typo of a nested subcommand suggests the right subcommand",
+      "grade": "gap",
+      "enforcedBy": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "args.go",
+          "line": 35,
+          "label": "suggestions only for commands with no parent"
+        }
+      ],
+      "note": "legacyArgs only checks subcommand names on the root. Under a nested command the typo is passed as an argument, or fails with a plain unknown command error from NoArgs, with no suggestion. No ticket."
+    },
+    "help": {
+      "claim": "Every command gets generated, groupable, customizable help",
+      "basis": "README bullets on automatic help generation, grouping help for subcommands, -h and --help recognition, and defining your own help and usage.",
+      "children": [
+        "help-flag",
+        "help-cmd",
+        "help-flags-listed",
+        "help-groups",
+        "help-template",
+        "help-func"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 46,
+          "label": "Automatic help generation"
+        }
+      ]
+    },
+    "help-flag": {
+      "claim": "-h and --help print a command's help",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 1072,
+          "label": "TestHelpFlagExecuted asserts --help prints Long"
+        },
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 388,
+          "label": "TestPlugin asserts -h prints usage"
+        }
+      ],
+      "note": "Holds when -h is free. InitDefaultHelpFlag adds the h shorthand unconditionally (command.go:1229), so an app that already uses -h for another flag hits pflag's duplicate shorthand panic; the version flag guards this case, help does not. Read from code, not run.",
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 48,
+          "label": "help flag recognition of -h, --help"
+        }
+      ]
+    },
+    "help-cmd": {
+      "claim": "`app help child` prints the child's help",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 963,
+          "label": "TestHelpCommandExecutedOnChild asserts child Long in output"
+        }
+      ]
+    },
+    "help-flags-listed": {
+      "claim": "Help lists a command's local flags and inherited global flags separately",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 993,
+          "label": "asserts exact Flags and Global Flags sections"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 46,
+          "label": "help generation for commands and flags"
+        }
+      ]
+    },
+    "help-groups": {
+      "claim": "Help lists subcommands under their group titles",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 1973,
+          "label": "TestUsageWithGroup asserts group1 lists cmd1"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 47,
+          "label": "Grouping help for subcommands"
+        }
+      ]
+    },
+    "help-template": {
+      "claim": "A help template set on the root is used by every subcommand",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 1035,
+          "label": "TestSetHelpTemplate asserts root and child use WORKS template"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 52,
+          "label": "define your own help, usage"
+        }
+      ]
+    },
+    "help-func": {
+      "claim": "A custom help function replaces the generated help",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command_test.go",
+          "line": 2953,
+          "label": "TestHelpFuncExecuted asserts custom help text"
+        }
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 52,
+          "label": "define your own help, usage"
+        }
+      ]
+    },
+    "completion": {
+      "claim": "Cobra generates working shell completion for bash, zsh, fish, and PowerShell",
+      "basis": "README bullet on automatically generated shell autocomplete. Split into the shared Go completion engine, the default completion command, and one script per shell.",
+      "children": [
+        "comp-cmds",
+        "comp-flags",
+        "comp-default-cmd",
+        "comp-bash",
+        "comp-zsh",
+        "comp-fish",
+        "comp-pwsh"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 49,
+          "label": "shell autocomplete (bash, zsh, fish, powershell)"
+        }
+      ]
+    },
+    "comp-cmds": {
+      "claim": "The completion engine returns visible subcommand names and skips hidden and deprecated ones",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions_test.go",
+          "line": 103,
+          "label": "TestCmdNameCompletionInGo asserts exact list"
+        }
+      ]
+    },
+    "comp-flags": {
+      "claim": "The completion engine returns flag names after a dash",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions_test.go",
+          "line": 557,
+          "label": "TestFlagNameCompletionInGo asserts flags for -"
+        }
+      ]
+    },
+    "comp-default-cmd": {
+      "claim": "Apps with subcommands get a completion command offering bash, zsh, fish, and powershell",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions_test.go",
+          "line": 2504,
+          "label": "TestDefaultCompletionCmd asserts completion command exists"
+        },
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions_test.go",
+          "line": 2640,
+          "label": "TestCompleteCompletion asserts the four shells"
+        }
+      ]
+    },
+    "comp-bash": {
+      "claim": "The bash script completes commands and flags in bash",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "bash_completions_test.go",
+          "line": 171,
+          "label": "asserts v1 script text"
+        },
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions.go",
+          "line": 829,
+          "label": "completion bash emits the V2 script"
+        }
+      ],
+      "note": "Tests only grep the generated script text; no test runs it in bash. The V2 script that `completion bash` emits is checked only for the active help variable."
+    },
+    "comp-zsh": {
+      "claim": "The zsh script completes commands and flags in zsh",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "completions_test.go",
+          "line": 1620,
+          "label": "TestCompleteCmdInZshScript asserts script calls __complete"
+        }
+      ],
+      "note": "Only asserts the script text calls the hidden __complete command; no test runs it in zsh."
+    },
+    "comp-fish": {
+      "claim": "The fish script completes commands and flags in fish",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "fish_completions_test.go",
+          "line": 55,
+          "label": "asserts script calls __complete"
+        }
+      ],
+      "note": "Only asserts script text; no test runs it in fish."
+    },
+    "comp-pwsh": {
+      "claim": "The PowerShell script completes commands and flags in PowerShell",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "powershell_completions_test.go",
+          "line": 32,
+          "label": "asserts active help env var only"
+        }
+      ],
+      "note": "The single PowerShell test checks the active help variable in the script text. Nothing checks that it calls __complete or runs in PowerShell."
+    },
+    "manpages": {
+      "claim": "Cobra generates man pages for an app's commands",
+      "basis": "README bullet on automatically generated man pages, served by the doc package.",
+      "children": [
+        "man-page",
+        "man-tree"
+      ],
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 50,
+          "label": "generated man pages"
+        }
+      ]
+    },
+    "man-page": {
+      "claim": "GenMan writes a page with the command's name, flags, inherited flags, and SEE ALSO links",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "doc/man_docs_test.go",
+          "line": 62,
+          "label": "TestGenManDoc asserts rootflag and parent in output"
+        }
+      ]
+    },
+    "man-tree": {
+      "claim": "GenManTree writes one man page per command in the tree",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "doc/man_docs_test.go",
+          "line": 177,
+          "label": "TestGenManTree asserts do.2 exists"
+        }
+      ],
+      "note": "The test uses a single command with no children, so writing a page per subcommand is never asserted."
+    },
+    "viper": {
+      "claim": "Cobra flags can be bound to viper for 12-factor config",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "command.go",
+          "line": 1688,
+          "label": "Flags returns a pflag FlagSet viper can bind"
+        }
+      ],
+      "note": "Cobra has no viper code or dependency (go.mod). The binding lives in viper's BindPFlag; nothing in this repo tests it.",
+      "source": [
+        {
+          "repo": "spf13/cobra",
+          "sha": "88b30ab89da2d0d0abb153818746c5a2d30eccec",
+          "path": "README.md",
+          "line": 53,
+          "label": "Optional seamless integration with viper"
+        }
+      ]
+    }
+  }
+}
