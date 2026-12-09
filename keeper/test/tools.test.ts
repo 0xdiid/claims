@@ -10,7 +10,7 @@ import { pageId } from '../src/notion.js'
 import { blank, CLAIMS, createTree } from '../src/tree.js'
 
 const ws = mkdtempSync(join(tmpdir(), 'keeper-tools-'))
-cpSync(join(CLAIMS, 'skills', 'tree', 'example'), join(ws, 'claim-tree'), { recursive: true })
+cpSync(join(CLAIMS, 'skills', 'keeper', 'example'), join(ws, 'claim-tree'), { recursive: true })
 const app = join(ws, 'app')
 mkdirSync(app)
 const git = (...a: string[]) => execFileSync('git', ['-C', app, ...a], { encoding: 'utf8' })

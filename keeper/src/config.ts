@@ -6,7 +6,7 @@ import { CLAIMS } from './tree.js'
 export type Provider = 'openrouter' | 'anthropic'
 export const PROVIDERS: Provider[] = ['openrouter', 'anthropic']
 export const DEFAULT_MODEL: Record<Provider, string> = { openrouter: 'anthropic/claude-opus-5.5', anthropic: 'claude-opus-5-5' }
-export const EXAMPLE_TREE = join(CLAIMS, 'skills', 'tree', 'example', 'mission.json')
+export const EXAMPLE_TREE = join(CLAIMS, 'skills', 'keeper', 'example', 'mission.json')
 
 export type Secrets = { openrouterKey?: string; linearKey?: string; notionKey?: string }
 // What lives in config.json. Keys are kept apart, encrypted by the app.

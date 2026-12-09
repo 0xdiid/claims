@@ -8,7 +8,7 @@ argument-hint: <claim sentence, or tree file / node id to expand>
 
 A claim is true when its definition is reviewed and every part of that definition is proven. This skill builds that definition one level at a time and grades what the code can back today. Read `schema.md` for the file format and grades, and `diagram.md` for the diagrams, before writing anything.
 
-Trees live in `docs/claims/` of the repo you keep them in, one file per root claim, named for it (`accounting-suite.json`). When there is a global claim tree (a checkout with `mission.json` at its top; see the `tree` skill), new trees go there instead, under the area they belong to. Edit only tree files: do not change code, commit, or post anywhere.
+Trees live in `docs/claims/` of the repo you keep them in, one file per root claim, named for it (`accounting-suite.json`). When there is a global claim tree (a checkout with `mission.json` at its top; see the `keeper` skill), new trees go there instead, under the area they belong to. Edit only tree files: do not change code, commit, or post anywhere.
 
 ## The page is where the person decides
 

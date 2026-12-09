@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const CLAIMS = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const TREE_PY = join(CLAIMS, 'skills', 'tree', 'tree.py')
+export const TREE_PY = join(CLAIMS, 'skills', 'keeper', 'tree.py')
 export const CHECK_PY = join(CLAIMS, 'skills', 'claim', 'check.py')
 
 export type Task = { title: string; doneWhen: string; by: string; date: string; state: string; ticket?: string }

@@ -1,6 +1,6 @@
 {
   "name": "claims",
-  "description": "Check what a product claims against its code and tests: claim trees, audits, plans, competitor matchups, and PR claim decks",
+  "description": "Check what a product claims against its code and tests: a keeper for the global claim tree, audits, plans, competitor matchups, ticket work, and PR claim decks",
   "version": "0.1.0",
   "author": { "name": "diid" },
   "repository": "https://github.com/0xdiid/claims",

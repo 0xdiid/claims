@@ -1193,7 +1193,7 @@ form textarea { min-height: 64px; resize: vertical; }
       if (!info.blank) return;
       // A tree with only its mission: hand the keeper a first message the person can edit.
       const repos = (await desk.settings()).extraRepos.join(', ');
-      $('prompt').value = `Set up this tree as the tree skill's "Set it up" says. The code is in ${repos || '<owner/name>'}: fetch it and read it, then add the work areas and one node per feature, repo, or system. Ask me before you write anything you are unsure of.`;
+      $('prompt').value = `Set up this tree as the keeper skill's "Set it up" says. The code is in ${repos || '<owner/name>'}: fetch it and read it, then add the work areas and one node per feature, repo, or system. Ask me before you write anything you are unsure of.`;
       showTab('keeper');
     });
     // A re-render would drop what someone is typing, so only redraw when no field has focus.
@@ -1206,7 +1206,7 @@ form textarea { min-height: 64px; resize: vertical; }
     });
     $('compose').addEventListener('submit', (e) => { e.preventDefault(); const text = $('prompt').value; $('prompt').value = ''; ask(text); });
     $('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('compose').requestSubmit(); } });
-    $('refreshBtn').addEventListener('click', () => ask('Refresh the tree: fetch every checkout, then work the queue top-down as the tree skill\'s "Keep it alive" says, skipping probes. Report the grade before and after.'));
+    $('refreshBtn').addEventListener('click', () => ask('Refresh the tree: fetch every checkout, then work the queue top-down as the keeper skill\'s "Keep it alive" says, skipping probes. Report the grade before and after.'));
     $('stopBtn').addEventListener('click', () => desk.stop());
     $('resetBtn').addEventListener('click', () => { desk.reset(); $('log').textContent = ''; });
   }

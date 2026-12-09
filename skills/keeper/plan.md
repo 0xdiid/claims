@@ -1,20 +1,14 @@
----
-name: plan-claims
-description: Turn a feature request, however vague, into an executable plan by working out the claim we want to make at launch. Breaks that claim into a reviewed claim tree, grades every leaf against today's code, settles open assumptions with the person, and turns each remaining gap into a task whose "done when" is the test that would prove it. Use when asked to plan a feature from claims, scope a vague request, or turn a claim tree into work.
-argument-hint: <feature request, or a tree in docs/claims to continue planning>
----
-
-# Plan claims
+# Plan a feature
 
 A feature is done when we can say what it does and prove it. This skill starts from that statement and works down to tasks. Proven leaves are work that already exists. Gaps are the plan.
 
-Read `../claim/SKILL.md`, `../claim/schema.md`, and `../claim/diagram.md` first. Their tree format, grades, review rules, and page apply here unchanged. `check.py` below is `python3 ../claim/check.py`, relative to this skill's directory. Write only the tree and the plan doc. Do not change code, and do not create tickets without the person's yes.
+Read `../claim/SKILL.md`, `../claim/schema.md`, and `../claim/diagram.md` first. Their tree format, grades, review rules, and page apply here unchanged. `check.py` below is `python3 ../claim/check.py`, relative to this skill's directory. Write only the tree and the plan doc. Do not change code, and file tickets only as `SKILL.md`'s "File tickets" says.
 
 ## 1. Write the launch claim
 
 Restate the request as the one sentence we would put on the website or in the docs when it ships ("Workspaces can close an accounting period and lock it from edits"). Show it to the person and settle the wording before anything else. Every later step hangs off it.
 
-The tree goes in `docs/claims/<feature>.json`, with `status: planned` on its root, so a tree that refs it does not count the feature as shipped. If the argument names an existing tree, continue from its open nodes.
+The tree goes under the global tree's `features` area when there is one (`SKILL.md`, "Attach a tree"), otherwise in `docs/claims/<feature>.json`, with `status: planned` on its root, so a tree that refs it does not count the feature as shipped. If the argument names an existing tree, continue from its open nodes.
 
 ## 2. Decompose to leaves
 
@@ -77,10 +71,4 @@ Add a second map, "Order": one node per task, bound to its leaves, with an edge 
 
 ## 6. Tickets (on the person's yes)
 
-Create one ticket per task in the team's tracker, unassigned. Each ticket gets:
-
-- the leaf ids and the tree path
-- the "Done when" line
-- a link to the plan doc
-
-Write the ticket ids into the plan's `tickets` field. To track progress, grade the tree again with `claim` after merges: the plan is finished when every in-scope leaf is `proven`. Then delete the root's `status`, and the claim counts as shipped wherever it is reffed.
+Draft each task on the tree with `tree.py task`, on the lowest node that holds all its leaves, with the task's "Done when". Then file the drafts the person agrees to, as `SKILL.md`'s "File tickets" says, and write the ticket ids into the plan's `tickets` field. Each ticket is picked up with the `close-claim` skill. The plan is finished when every in-scope leaf is `proven` after the keeper grades the merged work. Then delete the root's `status`, and the claim counts as shipped wherever it is reffed.
