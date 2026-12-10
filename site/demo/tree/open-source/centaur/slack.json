@@ -1,0 +1,600 @@
+{
+  "root": "slack",
+  "claims": {
+    "slack": {
+      "claim": "Mentioning the bot in Slack gets progress and a final answer back in the thread",
+      "basis": "README Features bullet (line 20) and Overview example (lines 36 to 42), with the slackbotv2 AGENTS.md invariants for how intake, session handoff, progress, and delivery are split. Teams is graded as a sibling ingress because the README documents its env vars.",
+      "children": [
+        "intake",
+        "mapping",
+        "progress",
+        "final",
+        "teams"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 20,
+          "label": "Slack-native agent conversations"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 42,
+          "label": "Progress and final answer delivered to Slack"
+        }
+      ]
+    },
+    "intake": {
+      "claim": "Only signed, real mentions from allowed senders start work, and each starts it once",
+      "basis": "README says the signing secret verifies incoming Slack requests; slackbotv2 AGENTS.md adds ignoring bot events, mention gating, and idempotent redelivery.",
+      "children": [
+        "sig-verify",
+        "sig-named-bot",
+        "mention-only",
+        "bot-events",
+        "redelivery",
+        "unmentioned"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 149,
+          "label": "signing secret verifies incoming requests"
+        }
+      ]
+    },
+    "sig-verify": {
+      "claim": "A Slack event with a bad signature is rejected with 401 before any session work",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 5358,
+          "label": "forged signature returns 401"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1686,
+          "label": "rejected file event starts no execution"
+        }
+      ]
+    },
+    "sig-named-bot": {
+      "claim": "Each named bot verifies its webhooks with its own signing secret",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/src/bot-registry.ts",
+          "line": 113,
+          "label": "bot instance gets its own signing secret"
+        }
+      ],
+      "note": "The registry test stubs createBot, so nothing checks that a named bot rejects the default secret."
+    },
+    "mention-only": {
+      "claim": "Plain text that looks like @centaur but is not a Slack mention starts nothing",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1935,
+          "label": "no session created"
+        }
+      ]
+    },
+    "bot-events": {
+      "claim": "Mentions from other bots start nothing unless the bot is on the trigger allowlist",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 5452,
+          "label": "unlisted bot mention executes nothing"
+        }
+      ]
+    },
+    "redelivery": {
+      "claim": "A Slack redelivery of an event already handled adds no second turn",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 4757,
+          "label": "redelivery leaves executes at 2"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 4758,
+          "label": "and appends at 1"
+        }
+      ]
+    },
+    "unmentioned": {
+      "claim": "Unmentioned thread replies the classifier declines are not sent to the agent",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 5706,
+          "label": "declined reply not appended"
+        }
+      ]
+    },
+    "mapping": {
+      "claim": "Each Slack thread maps to one durable Centaur session",
+      "basis": "Overview step 2 (Centaur assigns a sandbox for the thread) and the session API calls in the README, which key sessions by thread_key.",
+      "children": [
+        "thread-key",
+        "followup",
+        "steer",
+        "exec-idem",
+        "msg-idem"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 39,
+          "label": "Centaur assigns a sandbox for the thread"
+        }
+      ]
+    },
+    "thread-key": {
+      "claim": "A root mention creates a session keyed by its channel and message timestamp",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1916,
+          "label": "create uses the thread key"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 6819,
+          "label": "key is slack:channel:ts"
+        }
+      ]
+    },
+    "followup": {
+      "claim": "A reply in the thread runs in the root message's session",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 184,
+          "label": "follow-up executes on root thread key"
+        }
+      ]
+    },
+    "steer": {
+      "claim": "A second mention while the agent runs steers that run instead of starting another",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3901,
+          "label": "one execute for two mentions"
+        }
+      ]
+    },
+    "exec-idem": {
+      "claim": "api-rs returns the existing execution when an execute request repeats its idempotency key",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 2781,
+          "label": "replay is not created"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 2782,
+          "label": "same execution id"
+        }
+      ]
+    },
+    "msg-idem": {
+      "claim": "api-rs stores a repeated client message id only once",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 337,
+          "label": "upsert on thread_key, client_message_id"
+        }
+      ],
+      "note": "Searched crates for a duplicate append test and found none; slackbotv2 dedupes before calling, which is tested."
+    },
+    "progress": {
+      "claim": "The thread shows progress while the agent works",
+      "basis": "README Features bullet promises progress in the thread; the code shows it as an ack reaction, assistant status, task cards, and posted progress updates.",
+      "children": [
+        "ack",
+        "status",
+        "tasks",
+        "progress-once"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 20,
+          "label": "get progress back in the thread"
+        }
+      ]
+    },
+    "ack": {
+      "claim": "The bot reacts with eyes on a turn-starting mention and removes it once the answer posts",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1973,
+          "label": "reactions.add eyes"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1980,
+          "label": "reactions.remove eyes after answer"
+        }
+      ]
+    },
+    "status": {
+      "claim": "A Thinking status appears while the run is still starting",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3538,
+          "label": "status is Thinking before execute returns"
+        }
+      ]
+    },
+    "tasks": {
+      "claim": "Tool calls appear as task updates in a plan-mode stream",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3711,
+          "label": "stream starts in plan mode"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3712,
+          "label": "has task_update chunks"
+        }
+      ]
+    },
+    "progress-once": {
+      "claim": "Each progress update is posted in the thread once, even when recovery replays it",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3927,
+          "label": "posted once live"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 3957,
+          "label": "still once after replay"
+        }
+      ]
+    },
+    "final": {
+      "claim": "The final answer, or a visible failure, reaches the thread",
+      "basis": "README Overview step 3 and AGENTS.md: a terminal execution without a delivered render still needs recovery.",
+      "children": [
+        "answer",
+        "failure",
+        "expiry",
+        "recovery",
+        "cursor"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 42,
+          "label": "final answer delivered back to Slack"
+        }
+      ]
+    },
+    "answer": {
+      "claim": "The final answer is streamed into the thread, falling back to api-rs result text when no deltas streamed",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 1925,
+          "label": "answer streamed under the mention"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 2217,
+          "label": "terminal result text shown"
+        }
+      ]
+    },
+    "failure": {
+      "claim": "A failed execution shows an Execution failed message in the thread",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 2077,
+          "label": "turn.failed rendered as text"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 5289,
+          "label": "visible error after retries exhausted"
+        }
+      ]
+    },
+    "expiry": {
+      "claim": "If Slack expires the stream mid-render, the durable final answer is posted once",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 2495,
+          "label": "one visible final reply"
+        }
+      ]
+    },
+    "recovery": {
+      "claim": "An answer left undelivered by a restart is delivered by the recovery sweep",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 4556,
+          "label": "recovered answer posted"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 2897,
+          "label": "recovers past terminal event"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/chat-sdk-emulate.test.ts",
+          "line": 4632,
+          "label": "abandons after repeated failures"
+        }
+      ],
+      "note": "Obligations older than 24 hours (src/index.ts:214) or failing five recovery passes are dropped with nothing posted."
+    },
+    "cursor": {
+      "claim": "The api-rs event cursor never skips an event that commits late, so replays are complete",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 3535,
+          "label": "slow and fast events both delivered"
+        }
+      ]
+    },
+    "teams": {
+      "claim": "The optional Teams ingress answers mentions in Teams the same way",
+      "basis": "README lines 131 to 154 document the Teams env vars; services/teamsbot/README.md lists its pipeline (gate, forward, render, recover).",
+      "children": [
+        "teams-allow",
+        "teams-auth",
+        "teams-answer",
+        "teams-progress",
+        "teams-recovery",
+        "teams-boot"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 131,
+          "label": "boot optional Teams ingress"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/README.md",
+          "line": 5,
+          "label": "shaped after Slack/Discord services"
+        }
+      ]
+    },
+    "teams-allow": {
+      "claim": "Teams activities outside the configured allowlists are ignored",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 70,
+          "label": "non-Teams activity denied"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 79,
+          "label": "empty allowlists deny"
+        }
+      ]
+    },
+    "teams-auth": {
+      "claim": "Teams webhooks are authenticated as Bot Framework requests before processing",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/src/index.ts",
+          "line": 101,
+          "label": "hands request to the Teams adapter"
+        }
+      ],
+      "note": "Relies on @chat-adapter/teams to check the Bot Framework token; no teamsbot test sends an unauthenticated activity."
+    },
+    "teams-answer": {
+      "claim": "A mentioned Teams message runs a session and edits the reply into the answer",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 190,
+          "label": "Thinking placeholder edited to PONG"
+        }
+      ]
+    },
+    "teams-progress": {
+      "claim": "Teams shows progress while the agent works",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 262,
+          "label": "channel reply stays Thinking until done"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 283,
+          "label": "personal chat streams partial text"
+        }
+      ],
+      "note": "Personal chats stream text; channel threads show only a Thinking placeholder until the final answer, with no task or tool progress."
+    },
+    "teams-recovery": {
+      "claim": "A Teams answer stranded by a restart is delivered by recovery",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/teamsbot/test/teamsbot.test.ts",
+          "line": 411,
+          "label": "recovered answer edited into reply"
+        }
+      ]
+    },
+    "teams-boot": {
+      "claim": "Exporting the three Teams variables from the README boots a Teams bot that answers locally",
+      "grade": "gap",
+      "note": "just up uses values.dev.yaml, where teamsbot.enabled is false (line 26), and the allowlists default to empty (values.yaml:1158), which ignores every message. The README names neither; only docs/pages/reference/configuration.mdx:177 does. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 131,
+          "label": "To boot optional Teams ingress locally"
+        }
+      ]
+    }
+  }
+}

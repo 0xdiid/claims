@@ -1,3 +1,4 @@
 psf/requests v2.34.2
 expressjs/express v5.3.0
 spf13/cobra v1.10.2
+paradigmxyz/centaur v2026.12.4

@@ -1,0 +1,118 @@
+{
+  "root": "centaur",
+  "claims": {
+    "centaur": {
+      "claim": "Centaur v2026.12.4 does what its README says",
+      "basis": "The README's eight Features bullets, its API overview, and its Security Model, each graded per component against the crates, services, and tests at the release tag. Organization overlays are graded with tools; replayable state with the API.",
+      "children": [
+        "slack",
+        "api",
+        "sandbox",
+        "harnesses",
+        "tools",
+        "workflows",
+        "credentials"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 18,
+          "label": "Features list"
+        }
+      ]
+    },
+    "slack": {
+      "claim": "Mentioning the bot in Slack gets progress and a final answer back in the thread",
+      "ref": "centaur/slack.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 20,
+          "label": "Slack-native agent conversations"
+        }
+      ]
+    },
+    "api": {
+      "claim": "The session API runs an agent turn and keeps every result replayable",
+      "ref": "centaur/api.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 26,
+          "label": "Replayable state"
+        }
+      ]
+    },
+    "sandbox": {
+      "claim": "Each conversation runs in its own isolated Kubernetes sandbox with real tools",
+      "ref": "centaur/sandbox.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 21,
+          "label": "Real execution environment"
+        }
+      ]
+    },
+    "harnesses": {
+      "claim": "Teams can run the CLI agent harness they choose inside the sandbox",
+      "ref": "centaur/harnesses.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 22,
+          "label": "Bring your own harness"
+        }
+      ]
+    },
+    "tools": {
+      "claim": "Teams add tools and overlays once and every agent conversation can use them",
+      "ref": "centaur/tools.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 23,
+          "label": "Shared tools"
+        }
+      ]
+    },
+    "workflows": {
+      "claim": "Workflows run durable jobs that survive service restarts",
+      "ref": "centaur/workflows.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 24,
+          "label": "Durable workflows"
+        }
+      ]
+    },
+    "credentials": {
+      "claim": "Agents use approved services without ever holding the raw credentials",
+      "ref": "centaur/credentials.json",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 25,
+          "label": "Credential boundaries"
+        }
+      ]
+    }
+  }
+}

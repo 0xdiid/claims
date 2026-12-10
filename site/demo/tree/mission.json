@@ -2,19 +2,20 @@
   "root": "mission",
   "claims": {
     "mission": {
-      "claim": "Well-known open-source libraries do what their docs promise",
-      "basis": "A demo of the claims plugin: each library's README and docs, graded against its code and tests at a pinned release.",
+      "claim": "Well-known open-source projects do what their docs promise",
+      "basis": "A demo of the claims plugin: each project's README and docs, graded against its code and tests at a pinned release.",
       "children": [
         "open-source"
       ]
     },
     "open-source": {
-      "claim": "Each library does what its README says",
-      "basis": "One child per library, each pinned to a release tag.",
+      "claim": "Each project does what its README says",
+      "basis": "One child per project, each pinned to a release tag. Centaur, a larger platform, is graded per component.",
       "children": [
         "requests",
         "express",
-        "cobra"
+        "cobra",
+        "centaur"
       ]
     },
     "requests": {
@@ -28,6 +29,10 @@
     "cobra": {
       "claim": "Cobra v1.10.2 does what its README says",
       "ref": "open-source/cobra.json"
+    },
+    "centaur": {
+      "claim": "Centaur v2026.12.4 does what its README says",
+      "ref": "open-source/centaur.json"
     }
   }
 }

@@ -1,0 +1,680 @@
+{
+  "root": "sandbox",
+  "claims": {
+    "sandbox": {
+      "claim": "Each conversation runs in its own isolated Kubernetes sandbox with real tools",
+      "basis": "README 'Real execution environment' bullet and the Security Model bullets on the sandbox, expanded with docs/pages/security.mdx, architecture.mdx and mac-mini-setup.mdx. One branch per promise: assignment, lifecycle, image, isolation, egress, k3s. Credential injection is graded elsewhere.",
+      "children": [
+        "assignment",
+        "lifecycle",
+        "image",
+        "isolation",
+        "egress",
+        "k3s"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 21,
+          "label": "Real execution environment"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 214,
+          "label": "Kubernetes sandbox with default-deny NetworkPolicy"
+        }
+      ]
+    },
+    "assignment": {
+      "claim": "Each thread gets one sandbox of its own and keeps it across turns",
+      "basis": "README step 2 and the architecture table row 'one assigned agent session per thread'. Graded in centaur-session-runtime, centaur-session-sqlx and centaur-sandbox-manager.",
+      "children": [
+        "assign-reuse",
+        "assign-warm-exclusive",
+        "assign-replace"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 39,
+          "label": "Centaur assigns a sandbox for the thread"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/architecture.mdx",
+          "line": 22,
+          "label": "one assigned agent session per thread"
+        }
+      ]
+    },
+    "assign-reuse": {
+      "claim": "A thread's next turn runs in the same sandbox as its last",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 12496,
+          "label": "ensure_session_sandbox returns the existing sandbox"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 52,
+          "label": "e2e: same sandbox after an api-rs restart"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/conversation.test.ts",
+          "line": 27,
+          "label": "e2e: a two-turn thread used one sandbox"
+        }
+      ]
+    },
+    "assign-warm-exclusive": {
+      "claim": "A pre-booted warm sandbox is handed to at most one thread",
+      "grade": "partial",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 2999,
+          "label": "a claimed sandbox is not claimable again"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 1870,
+          "label": "claim locks the row, skip locked"
+        }
+      ],
+      "note": "Sequential claims are tested against Postgres. Concurrent claims rely on FOR UPDATE SKIP LOCKED with no test, and sessions.sandbox_id has no unique constraint, so nothing in the schema stops two threads recording one sandbox."
+    },
+    "assign-replace": {
+      "claim": "A thread whose sandbox stopped or vanished gets a new one",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 9744,
+          "label": "Stopped maps to Replace"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 39,
+          "label": "e2e: thread answers after its pod is killed"
+        }
+      ]
+    },
+    "lifecycle": {
+      "claim": "The API creates, pauses, resumes, and tears down each sandbox and its proxy",
+      "basis": "security.mdx 'created and torn down by the API' and architecture.mdx 'creates or claims a sandbox pod'. Graded in centaur-sandbox-agent-k8s, centaur-sandbox-manager and the e2e lifecycle suite.",
+      "children": [
+        "life-resources",
+        "life-pause",
+        "life-teardown",
+        "life-reaper"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 38,
+          "label": "created and torn down by the API"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/architecture.mdx",
+          "line": 65,
+          "label": "API creates or claims a sandbox pod"
+        }
+      ]
+    },
+    "life-resources": {
+      "claim": "Each sandbox is created with its own proxy pod, proxy service, and three network policies",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 76,
+          "label": "e2e: sandbox owns three networkpolicies"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 73,
+          "label": "e2e: sandbox owns its pod"
+        }
+      ]
+    },
+    "life-pause": {
+      "claim": "Pausing a thread frees its pod and the next turn resumes the same sandbox",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 19,
+          "label": "e2e: paused sandbox releases its pod"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 27,
+          "label": "e2e: next turn resumes the same sandbox"
+        }
+      ]
+    },
+    "life-teardown": {
+      "claim": "Replacing a sandbox deletes its pod, proxy, service, and policies",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 84,
+          "label": "e2e: no resources left for the old sandbox"
+        }
+      ]
+    },
+    "life-reaper": {
+      "claim": "Sandboxes older than the max lifetime, three days by default, are stopped",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-manager/src/reaper.rs",
+          "line": 265,
+          "label": "running sandbox past max lifetime is reaped"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/args.rs",
+          "line": 3540,
+          "label": "default max lifetime is 259200s"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 39,
+          "label": "Pods are short-lived"
+        }
+      ]
+    },
+    "image": {
+      "claim": "The sandbox image ships a shell, workspace, git, Python, Node.js, Bun, and common dev tools",
+      "basis": "The tool list in the README 'Real execution environment' bullet, one leaf per tool, graded against services/sandbox/Dockerfile, entrypoint.sh, and the e2e tools scenario.",
+      "children": [
+        "img-shell",
+        "img-python",
+        "img-git",
+        "img-node",
+        "img-workspace"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 21,
+          "label": "shell, workspace, git, Python, Node.js, Bun"
+        }
+      ]
+    },
+    "img-shell": {
+      "claim": "The agent can run shell commands in its sandbox",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/tools.test.ts",
+          "line": 62,
+          "label": "e2e: shell command in sandbox exits 0"
+        }
+      ]
+    },
+    "img-python": {
+      "claim": "Python 3 is installed and runnable in the sandbox",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/tools.test.ts",
+          "line": 63,
+          "label": "e2e: python3 -c output read back"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 18,
+          "label": "installs python3, pip, venv"
+        }
+      ]
+    },
+    "img-git": {
+      "claim": "git and common dev tools such as ripgrep, jq, and tmux are in the image",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 12,
+          "label": "apt installs git"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 16,
+          "label": "apt installs ripgrep, fd, jq, tmux, vim"
+        }
+      ],
+      "note": "No test runs them inside the built image; git-branch tests run on the CI host."
+    },
+    "img-node": {
+      "claim": "Node.js and Bun are installed in the sandbox image",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 81,
+          "label": "build fails unless node is v24.22.3"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 228,
+          "label": "installs bun at a pinned version"
+        }
+      ],
+      "note": "The image build checks the Node version, but no test runs node or bun in a sandbox."
+    },
+    "img-workspace": {
+      "claim": "Each sandbox has its own persistent state volume holding its workspace",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/lib.rs",
+          "line": 1722,
+          "label": "sandbox spec carries one volume claim template"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/entrypoint.sh",
+          "line": 429,
+          "label": "workspace lives on the state volume"
+        }
+      ]
+    },
+    "isolation": {
+      "claim": "Code in one sandbox cannot reach other sandboxes or the cluster",
+      "basis": "security.mdx 'Sandbox isolation' and 'Network policy' sections. Graded against the chart's networkpolicy.yaml, the policies api-rs renders per sandbox in iron_proxy.rs, and the agent pod template in centaur-sandbox-agent-k8s.",
+      "children": [
+        "iso-default-deny",
+        "iso-sandbox-egress",
+        "iso-proxy-ingress",
+        "iso-sa-token",
+        "iso-security-context",
+        "iso-enforced"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 46,
+          "label": "default-deny NetworkPolicy to every pod"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 38,
+          "label": "each thread runs in its own pod"
+        }
+      ]
+    },
+    "iso-default-deny": {
+      "claim": "The chart denies all ingress and egress for every pod in the namespace by default",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "contrib/chart/templates/networkpolicy.yaml",
+          "line": 10,
+          "label": "default-deny policy selects every pod"
+        }
+      ],
+      "note": "Only helm lint runs on the chart; no render test checks the policy."
+    },
+    "iso-sandbox-egress": {
+      "claim": "A sandbox pod may only open connections to its own proxy and DNS",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 3180,
+          "label": "sandbox egress has no rule to api-rs pods"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 1886,
+          "label": "egress rules: own proxy plus DNS"
+        }
+      ],
+      "note": "Stricter than the docs, which say sandboxes also talk to the Centaur API; in the code they reach it only through the proxy.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 47,
+          "label": "only Centaur API and own iron-proxy"
+        }
+      ]
+    },
+    "iso-proxy-ingress": {
+      "claim": "A sandbox's proxy accepts traffic only from that sandbox and the API's management calls",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 1912,
+          "label": "proxy ingress from this sandbox's labels only"
+        }
+      ],
+      "note": "The management-port rule is tested; that another sandbox cannot reach this proxy is not."
+    },
+    "iso-sa-token": {
+      "claim": "Sandbox pods get no Kubernetes service account token",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/lib.rs",
+          "line": 2008,
+          "label": "automountServiceAccountToken is false"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/architecture.mdx",
+          "line": 76,
+          "label": "pod needs no Kubernetes credentials"
+        }
+      ]
+    },
+    "iso-security-context": {
+      "claim": "Sandbox containers run with no privilege escalation and all capabilities dropped",
+      "grade": "gap",
+      "note": "The agent container gets a securityContext only when the operator sets sandbox.containerSecurityContext, which defaults to {} (contrib/chart/values.yaml:394); a test asserts it is absent when unset (crates/centaur-sandbox-agent-k8s/src/lib.rs:1978). The restricted context in values.yaml:1320 applies to control-plane pods, not sandboxes. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 39,
+          "label": "restricted container security context"
+        }
+      ]
+    },
+    "iso-enforced": {
+      "claim": "A direct outbound connection from a sandbox is dropped on a real cluster",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "contrib/chart/templates/networkpolicy.yaml",
+          "line": 10,
+          "label": "policy relies on an enforcing CNI"
+        }
+      ],
+      "note": "No e2e scenario tries a direct connection from a sandbox; enforcement depends on the cluster's CNI, as security.mdx says."
+    },
+    "egress": {
+      "claim": "Sandboxes reach the outside world only through their per-sandbox iron-proxy",
+      "basis": "README Security Model bullet and security.mdx 'Egress policy'. Graded against proxy env injection and policies in iron_proxy.rs and the chart's networkpolicy.yaml. Credential injection itself is graded in another tree.",
+      "children": [
+        "egr-env",
+        "egr-bootstrap",
+        "egr-proxy-upstream",
+        "egr-deny-cidrs",
+        "egr-bypass"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 215,
+          "label": "outside world only through a per-sandbox iron-proxy"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 73,
+          "label": "All outbound traffic routes through iron-proxy"
+        }
+      ]
+    },
+    "egr-env": {
+      "claim": "The agent container's HTTP and HTTPS proxy variables point at its own proxy",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 2099,
+          "label": "HTTPS_PROXY set to the per-sandbox proxy URL"
+        }
+      ],
+      "note": "Tested for the tools-bootstrap init container, not for the agent container's env."
+    },
+    "egr-bootstrap": {
+      "claim": "The tools clone at sandbox startup goes through the proxy",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/lib.rs",
+          "line": 2285,
+          "label": "bootstrap script exports HTTPS_PROXY"
+        }
+      ]
+    },
+    "egr-proxy-upstream": {
+      "claim": "The proxy may reach public addresses on 443 and 5432 but not private ranges",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 3205,
+          "label": "proxy public rule excludes 10/8, 172.16/12, 192.168/16"
+        }
+      ]
+    },
+    "egr-deny-cidrs": {
+      "claim": "The proxy refuses upstreams in loopback, cloud metadata, and the k3s pod CIDR",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-sandbox-agent-k8s/src/iron_proxy.rs",
+          "line": 3332,
+          "label": "deny CIDRs passed to the proxy env"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/security.mdx",
+          "line": 57,
+          "label": "upstreamDenyCidrs blocks loopback, metadata, pod CIDR"
+        }
+      ]
+    },
+    "egr-bypass": {
+      "claim": "No sandbox has an egress path that skips the proxy",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "contrib/chart/templates/networkpolicy.yaml",
+          "line": 135,
+          "label": "workflow-run pods get direct 443"
+        }
+      ],
+      "note": "Holds for conversation sandboxes. Workflow-host sandboxes get direct HTTPS to any address, and sandboxes with the observability capability get direct egress to in-cluster observability backends (networkpolicy.yaml:261)."
+    },
+    "k3s": {
+      "claim": "A lightweight k3s cluster is enough to run Centaur",
+      "basis": "README 'Real execution environment' and Getting Started, plus mac-mini-setup.mdx. Graded against chart defaults, the Justfile, and CI.",
+      "children": [
+        "k3s-defaults",
+        "k3s-images"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 101,
+          "label": "A lightweight k3s cluster is enough"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/mac-mini-setup.mdx",
+          "line": 49,
+          "label": "Install k3s"
+        }
+      ]
+    },
+    "k3s-defaults": {
+      "claim": "The chart's network defaults match k3s",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "contrib/chart/values.yaml",
+          "line": 1279,
+          "label": "API server port 6443 for k3s"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "contrib/chart/values.yaml",
+          "line": 43,
+          "label": "denies k3s pod CIDR 10.42.0.0/16"
+        }
+      ],
+      "note": "No CI job runs on k3s; the e2e suite runs on kind (.github/workflows/e2e.yml:82)."
+    },
+    "k3s-images": {
+      "claim": "`just up k3s` loads locally built images into k3s",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "Justfile",
+          "line": 249,
+          "label": "up k3s pushes to a local registry"
+        }
+      ],
+      "note": "The docs say it imports into k3s containerd, but it pushes to localhost:5000 and needs a registries.yaml mirror the docs never mention. The old import path survives only as `just _import-k3s`.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/mac-mini-setup.mdx",
+          "line": 46,
+          "label": "use just up k3s to import images"
+        }
+      ]
+    }
+  }
+}
