@@ -1,0 +1,674 @@
+{
+  "root": "harnesses",
+  "claims": {
+    "harnesses": {
+      "claim": "Teams can run the CLI agent harness they choose inside the sandbox",
+      "basis": "The README 'Bring your own harness' bullet names Amp, Claude Code, Codex, and deployment-specific harnesses; the extend docs add Pi, OMP, and Hermes. Choosing one needs a selection path, a shared event protocol, and the plugin README extends the reach to outside MCP clients.",
+      "children": [
+        "named",
+        "extra",
+        "selection",
+        "protocol",
+        "plugin"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 22,
+          "label": "Bring your own harness"
+        }
+      ]
+    },
+    "named": {
+      "claim": "The harnesses the README names run in the sandbox",
+      "basis": "One child per harness named in the README bullet: Amp, Claude Code, Codex, and deployment-specific harnesses.",
+      "children": [
+        "amp",
+        "claude-code",
+        "codex",
+        "deployment-harness"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 22,
+          "label": "Amp, Claude Code, Codex, or deployment-specific"
+        }
+      ]
+    },
+    "amp": {
+      "claim": "Amp runs as a sandbox harness",
+      "basis": "Amp is supported if the image ships the CLI and harness-server drives it: streaming turns and steering, read from crates/harness-server/src/amp.rs.",
+      "children": [
+        "amp-installed",
+        "amp-streams",
+        "amp-steer"
+      ]
+    },
+    "amp-installed": {
+      "claim": "The sandbox image installs a pinned, checksum-verified Amp CLI",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 261,
+          "label": "sha256sum -c on the Amp binary"
+        }
+      ],
+      "note": "Image build runs amp --version; no test boots the image and starts an Amp turn."
+    },
+    "amp-streams": {
+      "claim": "An Amp turn streams as Codex v2 notifications",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 577,
+          "label": "fake Amp turn yields text deltas"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1508,
+          "label": "final-only message chunked into deltas"
+        }
+      ],
+      "note": "Fake Amp binary. The real-Amp test is #[ignore]d."
+    },
+    "amp-steer": {
+      "claim": "A steer sent during an Amp turn is answered inside the same turn",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1297,
+          "label": "held steer text lands in the turn"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1308,
+          "label": "steer forwarded on Amp stdin"
+        }
+      ]
+    },
+    "claude-code": {
+      "claim": "Claude Code runs as a sandbox harness",
+      "basis": "Streaming, steering, and interrupt are the turn behaviors harness-server implements for Claude Code in src/claude.rs.",
+      "children": [
+        "cc-streams",
+        "cc-steer",
+        "cc-interrupt"
+      ]
+    },
+    "cc-streams": {
+      "claim": "A Claude Code turn streams as Codex v2 notifications",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 106,
+          "label": "fake Claude turn yields text deltas"
+        }
+      ],
+      "note": "Fake Claude binary. The real Claude Code test is #[ignore]d."
+    },
+    "cc-steer": {
+      "claim": "A steer sent during a Claude Code turn is folded into that turn",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1153,
+          "label": "steered turn text is did both"
+        }
+      ]
+    },
+    "cc-interrupt": {
+      "claim": "Interrupting a Claude Code turn stops the process and ends the turn as interrupted",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1581,
+          "label": "terminal status is interrupted"
+        }
+      ]
+    },
+    "codex": {
+      "claim": "Codex runs as a sandbox harness",
+      "basis": "harness-server spawns codex app-server and translates blocks input; steering and resume are the multi-turn behaviors in src/codex.rs.",
+      "children": [
+        "codex-translate",
+        "codex-steer",
+        "codex-resume"
+      ]
+    },
+    "codex-translate": {
+      "claim": "Blocks input is translated into Codex app-server requests and streamed back",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 877,
+          "label": "codex blocks turn completes with text"
+        }
+      ]
+    },
+    "codex-steer": {
+      "claim": "A steer reaches an active Codex turn",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 1067,
+          "label": "steered text in the active turn"
+        }
+      ]
+    },
+    "codex-resume": {
+      "claim": "A Codex thread resumes after the app-server exits between turns",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/app_server_stdio.rs",
+          "line": 3372,
+          "label": "resume targets the same thread"
+        }
+      ]
+    },
+    "deployment-harness": {
+      "claim": "A deployment can add its own harness without changing Centaur",
+      "grade": "gap",
+      "note": "HarnessType is a closed enum and harness-server has fixed subcommands; the only hooks are undocumented CENTAUR_*_APP_BRIDGE_COMMAND overrides for the Amp and Claude slots. Searched docs and README for custom or deployment-specific harness guidance and found none. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 22,
+          "label": "deployment-specific harnesses"
+        }
+      ]
+    },
+    "extra": {
+      "claim": "Pi, OMP, and Hermes run as sandbox harnesses",
+      "basis": "The three harness pages under docs/pages/extend each describe one more harness.",
+      "children": [
+        "pi",
+        "omp",
+        "hermes"
+      ]
+    },
+    "pi": {
+      "claim": "Pi runs as a sandbox harness with a durable per-thread session",
+      "basis": "pi-harness.mdx promises a session id from the thread key and native steering.",
+      "children": [
+        "pi-session",
+        "pi-steer"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/pi-harness.mdx",
+          "line": 8,
+          "label": "one pi --mode rpc process per thread"
+        }
+      ]
+    },
+    "pi-session": {
+      "claim": "Every Pi respawn reuses one session id derived from the thread key",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/pi_stdio.rs",
+          "line": 237,
+          "label": "argv keeps session id across respawns"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/pi-harness.mdx",
+          "line": 9,
+          "label": "session id derived from the thread key"
+        }
+      ]
+    },
+    "pi-steer": {
+      "claim": "A mention during a Pi turn reaches Pi as a native steer command",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/pi_stdio.rs",
+          "line": 330,
+          "label": "second command is type steer"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/pi-harness.mdx",
+          "line": 12,
+          "label": "native steer command"
+        }
+      ]
+    },
+    "omp": {
+      "claim": "OMP runs as a sandbox harness that keeps its session",
+      "basis": "omp-harness.mdx promises session continuity and turns that stay open through background work.",
+      "children": [
+        "omp-resume",
+        "omp-background"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/omp-harness.mdx",
+          "line": 8,
+          "label": "one omp process per thread"
+        }
+      ]
+    },
+    "omp-resume": {
+      "claim": "An interrupt or model switch reopens the same OMP session directory",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/omp_stdio.rs",
+          "line": 573,
+          "label": "every open_session uses the thread dir"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/omp-harness.mdx",
+          "line": 14,
+          "label": "session dir derived from thread key"
+        }
+      ]
+    },
+    "omp-background": {
+      "claim": "Background work output stays in the turn that started it",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/tests/omp_stdio.rs",
+          "line": 493,
+          "label": "both messages land in one turn"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/omp-harness.mdx",
+          "line": 11,
+          "label": "stays open until session_settled"
+        }
+      ]
+    },
+    "hermes": {
+      "claim": "Hermes runs as a sandbox harness with a durable session",
+      "basis": "hermes-harness.mdx lists durable sessions, interrupts, per-thread model, and credentials via placeholders.",
+      "children": [
+        "hermes-events",
+        "hermes-interrupt",
+        "hermes-restart",
+        "hermes-model",
+        "hermes-creds"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/hermes-harness.mdx",
+          "line": 15,
+          "label": "Durable sessions"
+        }
+      ]
+    },
+    "hermes-events": {
+      "claim": "Hermes gateway frames map to Centaur turn events",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/src/hermes.rs",
+          "line": 682,
+          "label": "tool start and complete round trip"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/src/hermes.rs",
+          "line": 693,
+          "label": "message.complete ends the turn"
+        }
+      ],
+      "note": "Only the frame normalizer is tested; no test drives a fake Hermes gateway end to end."
+    },
+    "hermes-interrupt": {
+      "claim": "An interrupt ends a Hermes turn without killing the gateway",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/src/hermes.rs",
+          "line": 547,
+          "label": "sends session.interrupt"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/hermes-harness.mdx",
+          "line": 32,
+          "label": "Interrupts map to session.interrupt"
+        }
+      ]
+    },
+    "hermes-restart": {
+      "claim": "A Hermes thread resumes its session after a sandbox restart",
+      "grade": "gap",
+      "note": "Resume only happens if HERMES_CONTINUE_SESSION_ID is set, and nothing in api-rs, the session runtime, or the sandbox entrypoint sets it per thread (grep for the name finds only hermes.rs and the doc). A restarted sandbox starts a new session. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/hermes-harness.mdx",
+          "line": 19,
+          "label": "resumed via HERMES_CONTINUE_SESSION_ID"
+        }
+      ]
+    },
+    "hermes-model": {
+      "claim": "A per-thread --model override reaches the Hermes session",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/src/hermes.rs",
+          "line": 144,
+          "label": "model used only when the child starts"
+        }
+      ],
+      "note": "Applied only on session.create when the gateway first starts. A model change on a later turn is dropped, and the resume path ignores it.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/hermes-harness.mdx",
+          "line": 50,
+          "label": "--model passed through"
+        }
+      ]
+    },
+    "hermes-creds": {
+      "claim": "Hermes gets proxy credentials when a thread switches to it",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/args.rs",
+          "line": 2941,
+          "label": "extra fragments: Codex, Claude, Amp only"
+        }
+      ],
+      "note": "The Hermes proxy fragment is registered only when Hermes is the deployment default engine; a thread restarted onto Hermes from another default gets no Hermes placeholder secrets.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/hermes-harness.mdx",
+          "line": 71,
+          "label": "placeholder values swapped by iron-proxy"
+        }
+      ]
+    },
+    "selection": {
+      "claim": "A thread can pick its harness",
+      "basis": "Picking a harness is a chat flag mapped to a harness type, then a sandbox started with the matching harness-server subcommand.",
+      "children": [
+        "sel-flags",
+        "sel-subcommand"
+      ]
+    },
+    "sel-flags": {
+      "claim": "Slack flags such as --amp, --hermes, --pi, and --omp select the harness",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/overrides.test.ts",
+          "line": 46,
+          "label": "--amp selects amp"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/slackbotv2/test/overrides.test.ts",
+          "line": 49,
+          "label": "--hermes selects hermes"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/pi-harness.mdx",
+          "line": 5,
+          "label": "start a Slack thread with --pi"
+        }
+      ]
+    },
+    "sel-subcommand": {
+      "claim": "Each harness type starts the sandbox with its harness-server subcommand",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 10038,
+          "label": "amp spec runs harness-server amp"
+        }
+      ],
+      "note": "Test covers codex, claude-code, amp, pi, and omp; the hermes mapping is untested."
+    },
+    "protocol": {
+      "claim": "Every harness speaks one event protocol",
+      "basis": "harness-server normalizes each harness to Codex App Server notifications; the conformance crate checks them against upstream and packages/harness-events types them for the TypeScript bots.",
+      "children": [
+        "proto-conformance",
+        "proto-pin",
+        "proto-ts"
+      ]
+    },
+    "proto-conformance": {
+      "claim": "Every notification harness-server emits deserializes as upstream Codex's type",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server-conformance/tests/codex_protocol.rs",
+          "line": 158,
+          "label": "round trips via codex ServerNotification"
+        }
+      ],
+      "note": "Runs in CI as its own job."
+    },
+    "proto-pin": {
+      "claim": "Conformance is checked against the Codex version the sandbox ships",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server-conformance/Cargo.toml",
+          "line": 13,
+          "label": "pinned codex protocol rev"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/Dockerfile",
+          "line": 93,
+          "label": "sandbox ships Codex 0.171.0"
+        }
+      ],
+      "note": "The upstream rev and CODEX_VERSION are pinned separately and nothing checks that they match."
+    },
+    "proto-ts": {
+      "claim": "The TypeScript event types match what harness-server emits",
+      "grade": "gap",
+      "note": "TurnStatus in harness-events lists cancelled, but harness-server emits interrupted; the package has no tests (vitest --passWithNoTests) and nothing generates or checks it against the Rust types. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "packages/harness-events/src/index.ts",
+          "line": 63,
+          "label": "TurnStatus includes cancelled"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/harness-server/src/protocol.rs",
+          "line": 322,
+          "label": "Rust emits Interrupted"
+        }
+      ]
+    },
+    "plugin": {
+      "claim": "Codex, Claude Code, and other MCP clients can connect to Centaur",
+      "basis": "The plugin README: manifests for each client, and a fixed set of MCP tools on the server.",
+      "children": [
+        "plugin-manifests",
+        "plugin-tools"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 231,
+          "label": "Agent plugin"
+        }
+      ]
+    },
+    "plugin-manifests": {
+      "claim": "The Codex and Claude plugin manifests point at a deployment-specific HTTP MCP URL",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "scripts/test_validate_agent_plugin.py",
+          "line": 94,
+          "label": "validator rejects contract regressions"
+        }
+      ],
+      "note": "CI validates the manifests; it does not install the plugin into a real client.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "plugins/centaur/README.md",
+          "line": 3,
+          "label": "Connect Codex, Claude Code, MCP clients"
+        }
+      ]
+    },
+    "plugin-tools": {
+      "claim": "The /mcp endpoint serves exactly the four tools the plugin documents",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/mcp.rs",
+          "line": 1077,
+          "label": "tool names equal the four"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "plugins/centaur/README.md",
+          "line": 7,
+          "label": "four stable MCP tools"
+        }
+      ]
+    }
+  }
+}

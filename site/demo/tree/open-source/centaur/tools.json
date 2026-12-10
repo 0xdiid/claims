@@ -1,0 +1,666 @@
+{
+  "root": "tools",
+  "claims": {
+    "tools": {
+      "claim": "Teams add tools and overlays once and every agent conversation can use them",
+      "basis": "README Shared tools and Organization overlays bullets plus the Tools section: shim install, discovery, the tool SDK, the layout convention, the workflow bridge, overlays, and the no-legacy-routes statement.",
+      "children": [
+        "shims",
+        "sdk",
+        "layout",
+        "bridge",
+        "overlays",
+        "no-legacy-routes"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 23,
+          "label": "Shared tools bullet"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 27,
+          "label": "Organization overlays bullet"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 169,
+          "label": "Tools section"
+        }
+      ]
+    },
+    "shims": {
+      "claim": "Sandbox startup installs every mounted tool's [project.scripts] entry as a CLI shim that agents can list and run",
+      "basis": "README Tools section and tools/README Sandbox CLI shims: install at startup, list, run, and retired CLIs.",
+      "children": [
+        "shim-startup",
+        "shim-discover",
+        "shim-run",
+        "shim-list",
+        "shim-retired"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 182,
+          "label": "[project.scripts] installed as CLI shim"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "tools/README.md",
+          "line": 46,
+          "label": "sandboxes install tool CLIs at startup"
+        }
+      ]
+    },
+    "shim-startup": {
+      "claim": "The sandbox entrypoint runs install-tool-shims whenever TOOL_DIRS is set",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/entrypoint.sh",
+          "line": 49,
+          "label": "install-tool-shims at startup"
+        }
+      ],
+      "note": "No test runs the entrypoint; a failed install only logs a warning and the sandbox starts without tools."
+    },
+    "shim-discover": {
+      "claim": "Each [project.scripts] name in a mounted pyproject.toml becomes a shim and a catalog entry",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 609,
+          "label": "index lists the discovered websearch tool"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 459,
+          "label": "one catalog entry per script name"
+        }
+      ]
+    },
+    "shim-run": {
+      "claim": "A shim runs the tool's script through centaur-tools run and uvx from the tool's project directory",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 164,
+          "label": "shim execs centaur-tools run websearch"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 295,
+          "label": "run calls uvx --from project_dir with the args"
+        }
+      ]
+    },
+    "shim-list": {
+      "claim": "centaur-tools list prints each installed tool name and its directory",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 205,
+          "label": "list prints websearch and its dir"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 186,
+          "label": "centaur-tools list"
+        }
+      ]
+    },
+    "shim-retired": {
+      "claim": "A retired tool CLI fails with directions to its Code Mode connector instead of command not found",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 639,
+          "label": "retired shim names centaur-codemode load"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 691,
+          "label": "mounted tool beats retired shim"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "tools/README.md",
+          "line": 61,
+          "label": "RETIRED_TOOLS mapping"
+        }
+      ]
+    },
+    "sdk": {
+      "claim": "Tool code reads credentials through centaur_sdk.secret without holding raw keys",
+      "basis": "tools/README Writing a tool and Secrets sections, and tools.mdx Write the client.",
+      "children": [
+        "sdk-context",
+        "sdk-backend",
+        "sdk-stub",
+        "sdk-dotenv"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "tools/README.md",
+          "line": 37,
+          "label": "secret resolution order"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/tools.mdx",
+          "line": 105,
+          "label": "from centaur_sdk.tool_sdk import secret"
+        }
+      ]
+    },
+    "sdk-context": {
+      "claim": "secret() returns a value from the active ToolContext before asking the backend",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "centaur_sdk/tests/test_tool_sdk.py",
+          "line": 49,
+          "label": "context value beats backend"
+        }
+      ]
+    },
+    "sdk-backend": {
+      "claim": "secret() falls back to the configured backend, then the default, then raises KeyError naming the tool",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "centaur_sdk/tests/test_tool_sdk.py",
+          "line": 57,
+          "label": "backend used without context"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "centaur_sdk/tests/test_tool_sdk.py",
+          "line": 77,
+          "label": "KeyError names the tool"
+        }
+      ]
+    },
+    "sdk-stub": {
+      "claim": "With no backend configured, secret() returns the key name as a placeholder for iron-proxy to swap",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "centaur_sdk/tests/test_tool_sdk.py",
+          "line": 481,
+          "label": "stub returns OPENAI_API_KEY placeholder"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/tools.mdx",
+          "line": 58,
+          "label": "placeholder swapped at the boundary"
+        }
+      ]
+    },
+    "sdk-dotenv": {
+      "claim": "secret() resolves a tool .env first, then the root .env, then environment variables",
+      "grade": "gap",
+      "note": "centaur_sdk reads no .env file; nothing sets ToolContext secrets outside tests. 56 of 74 tool CLIs call bare load_dotenv(), which loads only the nearest .env and never overrides the environment, the reverse of the documented order. Searched centaur_sdk/ and tools/*/cli.py. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "tools/README.md",
+          "line": 37,
+          "label": "documented three-step order"
+        }
+      ]
+    },
+    "layout": {
+      "claim": "Tools follow one package layout that the shim installer and call runner rely on",
+      "basis": "README tool tree (__init__, client, cli, .env.example, pyproject) and tools.mdx Write the client. Counted with a script over the 74 non-persona tool packages in tools/.",
+      "children": [
+        "layout-scripts",
+        "layout-files",
+        "layout-client"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 174,
+          "label": "tools/my_tool/ layout"
+        }
+      ]
+    },
+    "layout-scripts": {
+      "claim": "Every shipped tool declares a [project.scripts] entry",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 450,
+          "label": "installer reads project.scripts"
+        }
+      ],
+      "note": "Script count: 74 of 74 tool packages declare scripts. No lint or test enforces it, so a new tool without one silently gets no shim."
+    },
+    "layout-files": {
+      "claim": "Every shipped tool has __init__.py, client.py, cli.py, .env.example, and pyproject.toml",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 204,
+          "label": "installer only needs pyproject.toml"
+        }
+      ],
+      "note": "59 of 74 follow all five. 13 lack .env.example (e.g. productivity/slack, research/fred), cloudwatch, grafana and ssh lack __init__.py, and infra/ssh has no client.py or [tool.centaur]. Tools live under tools/<category>/<tool>, not tools/my_tool."
+    },
+    "layout-client": {
+      "claim": "Public methods on the object _client() returns are callable as tool methods",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 490,
+          "label": "call runs Client.ping via _client()"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/tools.mdx",
+          "line": 100,
+          "label": "_client() public methods become tool methods"
+        }
+      ]
+    },
+    "bridge": {
+      "claim": "Workflow handlers can call tools through ctx.call_tool using the centaur-tools bridge",
+      "basis": "README and tools.mdx describe ctx.call_tool as a compatibility path over the generated centaur-tools call bridge.",
+      "children": [
+        "bridge-prefers",
+        "bridge-thread",
+        "bridge-fallback"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 190,
+          "label": "ctx.call_tool via centaur-tools bridge"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/tools.mdx",
+          "line": 165,
+          "label": "uses centaur-tools call bridge"
+        }
+      ]
+    },
+    "bridge-prefers": {
+      "claim": "The workflow tool manager runs centaur-tools call when the shim is installed",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/api/app.py",
+          "line": 83,
+          "label": "call_tool_shim when shim found"
+        }
+      ],
+      "note": "Workflow host tests patch resolve_tool_shim to None, so only the RPC path is exercised."
+    },
+    "bridge-thread": {
+      "claim": "centaur-tools call passes the session thread key to the tool from the sandbox context file",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_install_tool_shims.py",
+          "line": 556,
+          "label": "tool sees slack:T1:C1:1.0"
+        }
+      ]
+    },
+    "bridge-fallback": {
+      "claim": "ctx.call_tool reaches tools in every workflow host",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 3817,
+          "label": "fallback posts to /tools/{tool}/{method}"
+        }
+      ],
+      "note": "Works only where the centaur-tools shim exists. Without it the RPC fallback posts to WORKFLOW_TOOL_API_URL/tools/{tool}/{method}; no chart or config sets that variable and api-rs serves no such route, so only the builtin time.now succeeds."
+    },
+    "overlays": {
+      "claim": "Overlay repos add or replace tools, workflows, personas, skills, and prompts without forking",
+      "basis": "README Organization overlays bullet and overlay.mdx: one branch per extension type named in the bullet.",
+      "children": [
+        "ov-tools",
+        "ov-workflows",
+        "ov-personas",
+        "ov-skills",
+        "ov-prompts"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 17,
+          "label": "later sources shadow earlier ones"
+        }
+      ]
+    },
+    "ov-tools": {
+      "claim": "An overlay tool is discovered and replaces a base tool of the same name",
+      "basis": "overlay.mdx Discovery paths and tools/README Sandbox Tool Paths; api-rs and the sandbox discover tools separately.",
+      "children": [
+        "ov-tools-api",
+        "ov-tools-sandbox"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "tools/README.md",
+          "line": 81,
+          "label": "TOOLS_OVERLAY_PATH appended after TOOLS_PATH"
+        }
+      ]
+    },
+    "ov-tools-api": {
+      "claim": "api-rs reads tool secret metadata from every TOOL_DIRS entry and the later overlay wins",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/tool_discovery.rs",
+          "line": 1748,
+          "label": "overlay alpha secret replaces base"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/tool_discovery.rs",
+          "line": 1597,
+          "label": "TOOLS_PATH then TOOLS_OVERLAY_PATH"
+        }
+      ]
+    },
+    "ov-tools-sandbox": {
+      "claim": "In the sandbox an overlay tool with the same script name replaces the base shim",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 459,
+          "label": "later dir overwrites scripts[name]"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/entrypoint.sh",
+          "line": 20,
+          "label": "overlay path appended last"
+        }
+      ],
+      "note": "Every shim test passes a single tool dir; nothing tests two dirs with a colliding name."
+    },
+    "ov-workflows": {
+      "claim": "Overlay workflows are discovered and replace base workflows of the same name",
+      "basis": "overlay.mdx Discovery paths (WORKFLOW_DIRS) and the shadowing sentence.",
+      "children": [
+        "ov-wf-load",
+        "ov-wf-shadow"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 124,
+          "label": "WORKFLOW_DIRS lists base then overlay"
+        }
+      ]
+    },
+    "ov-wf-load": {
+      "claim": "The workflow host loads workflow files from every WORKFLOW_DIRS entry",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/workflow_host.py",
+          "line": 221,
+          "label": "loops over every workflow dir"
+        }
+      ],
+      "note": "Host tests pass a single directory; multi-dir discovery is untested."
+    },
+    "ov-wf-shadow": {
+      "claim": "An overlay workflow with the same name as a base workflow shadows it",
+      "grade": "gap",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/workflow_host.py",
+          "line": 245,
+          "label": "duplicate name raises RuntimeError"
+        }
+      ],
+      "note": "discover_workflows raises on any duplicate WORKFLOW_NAME across dirs, so the whole discovery fails (500) instead of the overlay winning. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 17,
+          "label": "workflow names shadow on collision"
+        }
+      ]
+    },
+    "ov-personas": {
+      "claim": "An overlay persona is discovered from tool dirs and replaces a base persona with the same id",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/tool_discovery.rs",
+          "line": 1800,
+          "label": "eng persona sourced from overlay"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_compose_system_prompt.py",
+          "line": 106,
+          "label": "persona prompt appended last"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 100,
+          "label": "persona files from overlays"
+        }
+      ]
+    },
+    "ov-skills": {
+      "claim": "Skills from every CENTAUR_SKILL_DIRS entry are copied into the workspace and later dirs replace same-named skills",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 395,
+          "label": "CENTAUR_SKILL_DIRS appended to sources"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/install_tool_shims.py",
+          "line": 358,
+          "label": "existing skill removed before copy"
+        }
+      ],
+      "note": "No test calls _refresh_skill_dirs or _copy_skill_dir.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 133,
+          "label": "later overlay skills replace earlier"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/skills.mdx",
+          "line": 27,
+          "label": "skills load from CENTAUR_SKILL_DIRS"
+        }
+      ]
+    },
+    "ov-prompts": {
+      "claim": "Every mounted overlay services/sandbox/SYSTEM_PROMPT.md is appended to the base prompt",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/sandbox/test_compose_system_prompt.py",
+          "line": 41,
+          "label": "both overlays appended after base"
+        }
+      ],
+      "note": "Order is alphabetical by owner/repo, not overlays.sources order.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/overlay.mdx",
+          "line": 147,
+          "label": "appends every mounted SYSTEM_PROMPT.md"
+        }
+      ]
+    },
+    "no-legacy-routes": {
+      "claim": "api-rs exposes no legacy HTTP tool-method routes",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/slack_proxy.rs",
+          "line": 61,
+          "label": "example router; none mount /tools"
+        }
+      ],
+      "note": "Searched every .route( in crates/centaur-api-server/src: none mention tools. No test asserts a 404. The workflow RPC fallback still calls that route shape (see bridge-fallback).",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 192,
+          "label": "no legacy HTTP tool-method routes"
+        }
+      ]
+    }
+  }
+}

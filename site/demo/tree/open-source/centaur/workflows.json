@@ -1,0 +1,693 @@
+{
+  "root": "workflows",
+  "claims": {
+    "workflows": {
+      "claim": "Workflows run durable jobs that survive service restarts",
+      "basis": "The README Durable workflows bullet (sleep, resume, wait for events, start child agents, survive service restarts) and the Workflows section (durable steps, schedules, longer than one request), checked against the primitives table in docs/pages/extend/workflows.mdx and the v2 runtime described in workflows-v2.mdx. One branch per promised capability, plus the Python workflow host that runs handlers.",
+      "children": [
+        "steps",
+        "sleep",
+        "events",
+        "children",
+        "restart",
+        "schedules",
+        "host"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 24,
+          "label": "Durable workflows bullet"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 197,
+          "label": "Python functions with durable steps"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 208,
+          "label": "longer than one request, on a schedule"
+        }
+      ]
+    },
+    "steps": {
+      "claim": "A ctx.step runs its side effect once and replays the cached result afterwards",
+      "basis": "Primitives table row for ctx.step and the replay warning in both docs pages.",
+      "children": [
+        "step-replay-e2e",
+        "step-python-skip"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 109,
+          "label": "Run a side effect once and cache its result"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows-v2.mdx",
+          "line": 95,
+          "label": "handler may be replayed after a crash"
+        }
+      ]
+    },
+    "step-replay-e2e": {
+      "claim": "A step completed before a durable sleep returns its checkpointed value in the new host process, not a recomputed one",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/workflows.test.ts",
+          "line": 226,
+          "label": "checkpoint host id differs from result host id"
+        }
+      ]
+    },
+    "step-python-skip": {
+      "claim": "Python ctx.step skips its function when api-rs reports the checkpoint as done",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/tests/test_workflow_host.py",
+          "line": 884,
+          "label": "no Slack post on replay, one post otherwise"
+        }
+      ]
+    },
+    "sleep": {
+      "claim": "A workflow can sleep and resume later",
+      "basis": "Primitives table rows for ctx.sleep and ctx.sleep_until.",
+      "children": [
+        "sleep-resumes",
+        "sleep-python-wire",
+        "sleep-wake-fixed",
+        "sleep-until"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 110,
+          "label": "Suspend and resume later"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 111,
+          "label": "Resume at a specific time"
+        }
+      ]
+    },
+    "sleep-resumes": {
+      "claim": "A sleeping task suspends and is resumed to completion after its duration",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 2553,
+          "label": "sleep task ends Completed"
+        }
+      ]
+    },
+    "sleep-python-wire": {
+      "claim": "Python ctx.sleep sends its duration in seconds to api-rs",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/tests/test_workflow_host.py",
+          "line": 218,
+          "label": "ctx.sleep with duration_seconds 2.5"
+        }
+      ]
+    },
+    "sleep-wake-fixed": {
+      "claim": "A replayed sleep keeps the wake time it first stored instead of restarting the clock",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 1328,
+          "label": "reads stored wake time from checkpoint"
+        }
+      ],
+      "note": "No test replays a sleep and checks the wake time."
+    },
+    "sleep-until": {
+      "claim": "ctx.sleep_until resumes the run at the given wall-clock time",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/api/workflow_engine.py",
+          "line": 116,
+          "label": "Python sleep_until sends UTC wake_at"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 3070,
+          "label": "api-rs handles ctx.sleep_until"
+        }
+      ],
+      "note": "No Python or Rust test calls sleep_until; schedule ticks use it but no test runs a tick."
+    },
+    "events": {
+      "claim": "A workflow can wait for an external event and continue with its payload",
+      "basis": "Primitives table row for ctx.wait_for_event.",
+      "children": [
+        "event-sdk",
+        "event-e2e",
+        "event-timeout"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 112,
+          "label": "Wait for an external event"
+        }
+      ]
+    },
+    "event-sdk": {
+      "claim": "A task waiting on an event sleeps until the event is emitted, then returns its payload",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 2395,
+          "label": "task is Sleeping before emit"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 2415,
+          "label": "result carries event payload"
+        }
+      ]
+    },
+    "event-e2e": {
+      "claim": "An event posted to /api/workflows/events with the matching type and correlation id reaches ctx.wait_for_event",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/workflows.test.ts",
+          "line": 227,
+          "label": "output.event equals posted payload"
+        }
+      ],
+      "note": "The test posts the event right after starting the run, so it also covers an event that arrives before the wait, though not deterministically."
+    },
+    "event-timeout": {
+      "claim": "A wait with a timeout fails with a timeout error when no event arrives in time",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 1397,
+          "label": "returns Error::Timeout when payload is null"
+        }
+      ],
+      "note": "No test waits past a timeout."
+    },
+    "children": {
+      "claim": "A workflow can start child agents and child workflows",
+      "basis": "README promises child agents; the primitives table lists agent_turn, run_agents and start_workflow.",
+      "children": [
+        "agent-turn",
+        "agent-turn-replay",
+        "run-agents",
+        "child-workflow",
+        "child-replay"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 113,
+          "label": "Start a child workflow"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 114,
+          "label": "Run one agent turn and wait"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 115,
+          "label": "bounded group of named agent turns"
+        }
+      ]
+    },
+    "agent-turn": {
+      "claim": "ctx.agent_turn runs one turn on a real harness and returns its final text as result_text",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/workflows.test.ts",
+          "line": 229,
+          "label": "result_text equals scripted answer"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows-v2.mdx",
+          "line": 139,
+          "label": "resolves to the execution record"
+        }
+      ]
+    },
+    "agent-turn-replay": {
+      "claim": "A replayed agent turn reattaches to its first execution instead of starting a new one",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 3382,
+          "label": "idempotency key from task id and request id"
+        }
+      ],
+      "note": "Holds only while the handler issues the same ctx calls in the same order, since request ids are a per-process counter. No test replays an agent turn."
+    },
+    "run-agents": {
+      "claim": "ctx.run_agents runs at most max_concurrency turns at once and keeps a failed item beside the successes in input order",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 4906,
+          "label": "results in input order with one Err"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 154,
+          "label": "preserves input order, reports failures"
+        }
+      ]
+    },
+    "child-workflow": {
+      "claim": "ctx.start_workflow queues a child run that completes with the input it was given",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/workflows.test.ts",
+          "line": 234,
+          "label": "child created"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/workflows.test.ts",
+          "line": 236,
+          "label": "child received from_parent input"
+        }
+      ]
+    },
+    "child-replay": {
+      "claim": "A replayed ctx.start_workflow does not start a second child",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 3214,
+          "label": "spawn uses caller idempotency key only"
+        }
+      ],
+      "note": "Holds only when the caller passes idempotency_key. start_workflow is not a checkpointed step, so without a key each replay spawns another child. The docs table does not say this; only a docstring does."
+    },
+    "restart": {
+      "claim": "Runs survive api-rs and workflow-host restarts",
+      "basis": "README promise to survive service restarts and the docs claim that runs survive deploys or sandbox restarts; checked against the Absurd claim, lease and retry SQL.",
+      "children": [
+        "restart-state",
+        "restart-claim",
+        "restart-suspend-cleanup"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 24,
+          "label": "survive service restarts"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 16,
+          "label": "survive deploys or sandbox restarts"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 117,
+          "label": "may re-execute after a restart"
+        }
+      ]
+    },
+    "restart-state": {
+      "claim": "Sleeping and waiting runs live in Postgres and are claimed by whichever worker polls after a restart",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows-v2.mdx",
+          "line": 9,
+          "label": "backed by Absurd queues and checkpoints"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/absurd-sdk/src/lib.rs",
+          "line": 2395,
+          "label": "suspended task resumed by a later work_batch"
+        }
+      ],
+      "note": "No test restarts api-rs. The SDK tests resume a suspended task from a later work_batch on the same client, and e2e resumes in a new host sandbox, not a new api-rs."
+    },
+    "restart-claim": {
+      "claim": "A run whose api-rs worker dies mid-handler is retried by another worker after its claim expires",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/migrations/0007_absurd_workflows.sql",
+          "line": 921,
+          "label": "expired claim fails the run as ClaimTimeout"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/migrations/0007_absurd_workflows.sql",
+          "line": 1191,
+          "label": "retry only while attempts remain"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 2707,
+          "label": "heartbeat extends claim by 5 minutes"
+        }
+      ],
+      "note": "Only while attempts remain: the SDK default is 5, and a run started with max_attempts 1 fails instead. The retry waits up to 5 minutes for the claim to lapse. No test kills a worker or exercises the ClaimTimeout path."
+    },
+    "restart-suspend-cleanup": {
+      "claim": "A suspended run keeps its workflow-owned agent sandboxes while finished runs stop them",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 5594,
+          "label": "no cleanup reason for Suspend"
+        }
+      ]
+    },
+    "schedules": {
+      "claim": "A workflow can run on a cron or interval schedule declared beside its handler",
+      "basis": "Schedule a workflow section of workflows.mdx and the v2 note that schedules become Absurd tasks.",
+      "children": [
+        "sched-cron-tz",
+        "sched-interval-drift",
+        "sched-once",
+        "sched-interval-doc"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 338,
+          "label": "schedule metadata declared beside the handler"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows-v2.mdx",
+          "line": 288,
+          "label": "reconciles schedules into Absurd tasks"
+        }
+      ]
+    },
+    "sched-cron-tz": {
+      "claim": "A cron schedule fires in its configured timezone",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 4973,
+          "label": "next fire is 07:45 Los Angeles"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 380,
+          "label": "Always set timezone"
+        }
+      ]
+    },
+    "sched-interval-drift": {
+      "claim": "An interval schedule fires on its grid without drift and skips missed ticks after a delay",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 5021,
+          "label": "next tick 12:10 despite 5s lag"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 5038,
+          "label": "next tick 12:30 after 25 min delay"
+        }
+      ]
+    },
+    "sched-once": {
+      "claim": "Each scheduled time starts at most one workflow run, and the tick itself is a durable sleep",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 2189,
+          "label": "tick sleeps until scheduled_at"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 2238,
+          "label": "run spawned with per-time fire key"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 2308,
+          "label": "tick idempotency key per time"
+        }
+      ],
+      "note": "No test runs a schedule tick; e2e only checks a SCHEDULE is registered."
+    },
+    "sched-interval-doc": {
+      "claim": "The documented interval form {\"type\": \"interval\", \"seconds\": 300} schedules a workflow",
+      "grade": "gap",
+      "note": "normalize_schedule reads only cron or interval_seconds and ignores type, so this form is rejected (lib.rs 1406 to 1416). build_schedule_registry propagates the error, which fails WorkflowRuntime::new at startup and every later reconcile pass for all workflows. Searched lib.rs and workflow_host.py for a seconds alias. No ticket.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 398,
+          "label": "type interval"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 1406,
+          "label": "only interval_seconds is read"
+        }
+      ]
+    },
+    "host": {
+      "claim": "The Python workflow host runs handlers in a sandbox and talks to api-rs over a narrow protocol",
+      "basis": "workflows.mdx says workflow code never runs in the API process and is found by a separate discovery service; services/workflow-python/AGENTS.md describes the NDJSON protocol.",
+      "children": [
+        "host-sandbox",
+        "host-protocol",
+        "host-discovery",
+        "host-discovery-timeout"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 25,
+          "label": "never runs in the API process"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 37,
+          "label": "Discovery imports every enabled module"
+        }
+      ]
+    },
+    "host-sandbox": {
+      "claim": "Each Python workflow run executes in its own workflow-host sandbox, not in api-rs",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-workflows/src/lib.rs",
+          "line": 2736,
+          "label": "creates a sandbox per run"
+        }
+      ],
+      "note": "Only the built-in Rust echo, sleep_echo and tool_and_slack workflows run in process. No test asserts the sandbox boundary."
+    },
+    "host-protocol": {
+      "claim": "The host sends a context request, waits for its response and returns the handler result over stdio",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/tests/test_workflow_host.py",
+          "line": 970,
+          "label": "workflow.result carries agent result"
+        }
+      ]
+    },
+    "host-discovery": {
+      "claim": "Each discovery pass imports the current workflow files, so a new file is found without a restart",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/tests/test_workflow_host.py",
+          "line": 1387,
+          "label": "second pass finds first and second"
+        }
+      ]
+    },
+    "host-discovery-timeout": {
+      "claim": "A discovery pass that hangs is stopped and reported as failed while the server stays healthy",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "services/workflow-python/tests/test_workflow_host.py",
+          "line": 1484,
+          "label": "hung import returns 504"
+        }
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "docs/pages/extend/workflows.mdx",
+          "line": 44,
+          "label": "pass over 120 seconds is stopped"
+        }
+      ]
+    }
+  }
+}

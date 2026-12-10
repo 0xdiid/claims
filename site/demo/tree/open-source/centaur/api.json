@@ -1,0 +1,619 @@
+{
+  "root": "api",
+  "claims": {
+    "api": {
+      "claim": "The session API runs an agent turn and keeps every result replayable",
+      "basis": "The four routes in the README Overview API block, the Replayable state feature bullet, and the two auth env vars. Each route, replay, durable storage, and auth is its own branch.",
+      "children": [
+        "create",
+        "messages",
+        "execute",
+        "events",
+        "replay",
+        "storage",
+        "auth"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 45,
+          "label": "You can also drive Centaur directly through the API"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 26,
+          "label": "Replayable state bullet"
+        }
+      ]
+    },
+    "create": {
+      "claim": "POST /api/session/{thread_key} creates a session or returns the existing one",
+      "basis": "README route comment: create or reuse a session. Split into create, reuse, and key validation.",
+      "children": [
+        "create-new",
+        "create-reuse",
+        "create-key"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 48,
+          "label": "create or reuse a session"
+        }
+      ]
+    },
+    "create-new": {
+      "claim": "Posting a new thread key creates an idle session on the requested harness",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/api.test.ts",
+          "line": 15,
+          "label": "each harness creates an idle session on it"
+        }
+      ]
+    },
+    "create-reuse": {
+      "claim": "Posting an existing thread key returns that session and keeps its harness",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 11336,
+          "label": "default request keeps the existing codex harness"
+        }
+      ],
+      "note": "Runs against real Postgres; a different explicit harness is refused with 409 unless the caller asks to restart."
+    },
+    "create-key": {
+      "claim": "A thread key without a namespace prefix is rejected",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-core/src/lib.rs",
+          "line": 876,
+          "label": "thread_key_rejects_missing_namespace"
+        }
+      ]
+    },
+    "messages": {
+      "claim": "POST /api/session/{thread_key}/messages stores the user turn",
+      "basis": "README route comment: store the user turn. Split into persistence, retry dedupe, and steering a running turn.",
+      "children": [
+        "msg-store",
+        "msg-dedupe",
+        "msg-steer"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 49,
+          "label": "store the user turn"
+        }
+      ]
+    },
+    "msg-store": {
+      "claim": "Each posted message is written to Postgres in one transaction",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 326,
+          "label": "one transaction for the whole batch"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 334,
+          "label": "insert into session_messages"
+        }
+      ],
+      "note": "Searched the sqlx, runtime, and e2e tests: none reads a stored message back. The agent runs the input_lines sent to /execute, not these rows."
+    },
+    "msg-dedupe": {
+      "claim": "Retrying an append with the same client_message_id stores the message once",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 337,
+          "label": "on conflict (thread_key, client_message_id)"
+        }
+      ],
+      "note": "Unique index in migration 0005 backs it; no test appends the same client_message_id twice."
+    },
+    "msg-steer": {
+      "claim": "A user message posted during a running turn steers it, and the response says whether it arrived",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 11806,
+          "label": "no running turn reports NoActiveExecution"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/turns.test.ts",
+          "line": 80,
+          "label": "steered request carries the follow-up"
+        }
+      ]
+    },
+    "execute": {
+      "claim": "POST /api/session/{thread_key}/execute starts the agent turn",
+      "basis": "README route comment: start the agent. Split into durable enqueue, idempotency, one turn per session, and a full turn end to end.",
+      "children": [
+        "exec-enqueue",
+        "exec-idem",
+        "exec-single",
+        "exec-runs"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 50,
+          "label": "start the agent"
+        }
+      ]
+    },
+    "exec-enqueue": {
+      "claim": "Execute returns a queued execution once its request is committed, without waiting for a sandbox",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 11630,
+          "label": "enqueue returns Queued while sandbox create is held"
+        }
+      ]
+    },
+    "exec-idem": {
+      "claim": "Retrying execute with the same idempotency key returns the same execution",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 2782,
+          "label": "replay returns the first execution id"
+        }
+      ]
+    },
+    "exec-single": {
+      "claim": "A session runs at most one turn at a time, and a second execute is refused cleanly",
+      "grade": "partial",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/migrations/0001_session_control_plane.sql",
+          "line": 43,
+          "label": "unique index: one queued or running execution per thread"
+        }
+      ],
+      "note": "The unique index enforces one active turn, but a second execute without the same idempotency key hits it as a raw sqlx error, which api-rs maps to a 500 rather than a 409. No test covers it."
+    },
+    "exec-runs": {
+      "claim": "An API client's execute runs the turn to a completed terminal event",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/api-clients.test.ts",
+          "line": 42,
+          "label": "last event is session.execution_completed"
+        }
+      ]
+    },
+    "events": {
+      "claim": "GET /api/session/{thread_key}/events streams a session's output",
+      "basis": "README route comment: stream or replay output. Split by execution-scoped and session-scoped streams.",
+      "children": [
+        "events-scoped",
+        "events-open"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 51,
+          "label": "stream or replay output"
+        }
+      ]
+    },
+    "events-scoped": {
+      "claim": "An execution-scoped stream emits that turn's events and closes after its terminal event",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 11708,
+          "label": "stream ends after output line and completed"
+        }
+      ]
+    },
+    "events-open": {
+      "claim": "A session-scoped stream stays open after a terminal event to carry later turns",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 11734,
+          "label": "unscoped stream should stay open"
+        }
+      ]
+    },
+    "replay": {
+      "claim": "A client that reconnects gets the result without losing it",
+      "basis": "README Replayable state bullet: clients can reconnect without losing the result. Split into cursor resume, restarts of each service, retention, and the brain-run harness.",
+      "children": [
+        "replay-cursor",
+        "replay-api-restart",
+        "replay-delivery",
+        "replay-retention",
+        "replay-nanocode"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 26,
+          "label": "clients can reconnect without losing the result"
+        }
+      ]
+    },
+    "replay-cursor": {
+      "claim": "Reconnecting with after_event_id resumes without skipping an event that committed late",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 3535,
+          "label": "slow then fast event both delivered across the cursor"
+        }
+      ]
+    },
+    "replay-api-restart": {
+      "claim": "A turn queued or running when api-rs restarts is picked up again from its stored request",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 13801,
+          "label": "orphaned queued execution completes from durable input"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 53,
+          "label": "thread continues after api-rs restart"
+        }
+      ]
+    },
+    "replay-delivery": {
+      "claim": "A Slack turn is answered exactly once when slackbotv2 restarts in the middle of it",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/lifecycle.test.ts",
+          "line": 63,
+          "label": "reply arrives across slackbotv2 restart"
+        }
+      ],
+      "note": "Delivery state lives in slackbotv2's Postgres render obligations, outside the crates in scope."
+    },
+    "replay-retention": {
+      "claim": "A turn's full output stays replayable however old it is",
+      "grade": "partial",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/args.rs",
+          "line": 524,
+          "label": "0 disables retention (the default)"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 3316,
+          "label": "retention keeps terminal events and recent output"
+        }
+      ],
+      "note": "True by default. With SESSION_EVENTS_RETENTION_DAYS above 0, output lines are deleted after the window; the terminal result events are kept, as the test asserts."
+    },
+    "replay-nanocode": {
+      "claim": "Nanocode turns replay through the same events route as sandboxed turns",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/brain.test.ts",
+          "line": 34,
+          "label": "brain turn read by replaying events from 0"
+        }
+      ],
+      "note": "api-rs stores no execution or event rows for them; it proxies the centaur-brain log, so their durability depends on the brain service."
+    },
+    "storage": {
+      "claim": "Executions and their events are stored durably in Postgres",
+      "basis": "README Security Model: messages, executions, events, and delivery state are persisted. Messages sit under the messages route; this branch covers the execution request, the output writer, and output recovery.",
+      "children": [
+        "store-request",
+        "store-fence",
+        "store-recover"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 217,
+          "label": "messages, executions, events, and delivery state are persisted"
+        }
+      ]
+    },
+    "store-request": {
+      "claim": "The full execute request is stored with its execution",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 2804,
+          "label": "stored request equals the submitted one"
+        }
+      ]
+    },
+    "store-fence": {
+      "claim": "Only the current stdout owner can write a turn's output and terminal state",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-sqlx/src/lib.rs",
+          "line": 3373,
+          "label": "stale owner-b append is fenced"
+        }
+      ]
+    },
+    "store-recover": {
+      "claim": "When a sandbox's stdout closes early, the turn's result is recovered from its recorded logs",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-session-runtime/src/lib.rs",
+          "line": 13197,
+          "label": "completed result text recovered from pod logs"
+        }
+      ]
+    },
+    "auth": {
+      "claim": "Only authenticated callers can use the session API",
+      "basis": "README env var list: CENTAUR_APIRS_ADMIN_API_KEY and CENTAUR_JWT_SIGNING_SECRET, plus the per-route capability guard they feed.",
+      "children": [
+        "auth-anon",
+        "auth-admin",
+        "auth-secret-required",
+        "auth-jwt",
+        "auth-forged",
+        "auth-scope",
+        "auth-revoke"
+      ],
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 151,
+          "label": "CENTAUR_APIRS_ADMIN_API_KEY"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 152,
+          "label": "CENTAUR_JWT_SIGNING_SECRET"
+        }
+      ]
+    },
+    "auth-anon": {
+      "claim": "Session routes answer 401 to a request with no bearer token",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/lib.rs",
+          "line": 302,
+          "label": "anonymous protected requests are 401"
+        }
+      ]
+    },
+    "auth-admin": {
+      "claim": "CENTAUR_APIRS_ADMIN_API_KEY grants full access to api-rs",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/auth.rs",
+          "line": 393,
+          "label": "admin key gets every API_RS capability"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/lib.rs",
+          "line": 373,
+          "label": "admin key is 403 on the Slack proxy"
+        }
+      ],
+      "note": "The admin key passes every session, sandbox, and workflow route, but the Slack proxy routes refuse it with 403; they take only the sandbox token. README says full access.",
+      "source": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "README.md",
+          "line": 151,
+          "label": "full access to api-rs"
+        }
+      ]
+    },
+    "auth-secret-required": {
+      "claim": "api-rs will not load its auth config without CENTAUR_JWT_SIGNING_SECRET",
+      "grade": "asserted",
+      "enforcedBy": "agent",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/auth.rs",
+          "line": 390,
+          "label": "required_env CENTAUR_JWT_SIGNING_SECRET"
+        }
+      ],
+      "note": "No test starts api-rs without the variable."
+    },
+    "auth-jwt": {
+      "claim": "API client JWTs signed with the secret authenticate with their scopes and expire after an hour",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/auth.rs",
+          "line": 791,
+          "label": "minted token carries sessions:read only"
+        }
+      ]
+    },
+    "auth-forged": {
+      "claim": "A JWT signed with a different secret is rejected",
+      "grade": "proven",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/lib.rs",
+          "line": 640,
+          "label": "forged token is 401"
+        }
+      ]
+    },
+    "auth-scope": {
+      "claim": "Ingress keys and API clients can only touch sessions under their own thread-key prefix",
+      "grade": "proven",
+      "enforcedBy": "integration",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/lib.rs",
+          "line": 427,
+          "label": "slackbot key on a discord session is 403"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "e2e/tests/api-clients.test.ts",
+          "line": 27,
+          "label": "API client is 403 outside its namespace"
+        }
+      ]
+    },
+    "auth-revoke": {
+      "claim": "An API client's open event stream ends once its access is revoked",
+      "grade": "partial",
+      "enforcedBy": "unit",
+      "evidence": [
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/api_clients.rs",
+          "line": 620,
+          "label": "a cut stream ends with one error event"
+        },
+        {
+          "repo": "paradigmxyz/centaur",
+          "sha": "1cc1b2c43bf90ce794db8fbd481cbf6c13e6835d",
+          "path": "crates/centaur-api-server/src/api_clients.rs",
+          "line": 124,
+          "label": "re-check loop against the console DB"
+        }
+      ],
+      "note": "The stream-cutting wrappers are unit tested with a ready future; the loop that detects rotation, disabling, or expiry is untested, and e2e only checks that new requests get 401."
+    }
+  }
+}
