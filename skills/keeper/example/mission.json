@@ -17,15 +17,72 @@
     },
     "features": {
       "claim": "Every feature we sell does what we say it does",
-      "ref": "features.json"
+      "basis": "One child per feature on the pricing page, plus the ones on the roadmap.",
+      "children": [
+        "payouts",
+        "exports",
+        "approvals",
+        "forecasting"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "a2c4a0b8e6c2"
+      }
     },
     "open-source": {
       "claim": "The code we publish is safe to build on",
-      "ref": "open-source.json"
+      "basis": "One child per public repo.",
+      "children": [
+        "sdk",
+        "contracts"
+      ],
+      "reviewed": {
+        "by": "jane",
+        "date": "2026-11-20",
+        "digest": "0cd00801ad07"
+      }
     },
     "internal": {
       "claim": "Our internal systems ship changes safely",
-      "ref": "internal.json"
+      "basis": "The systems every change passes through.",
+      "children": [
+        "deploy",
+        "components"
+      ]
+    },
+    "payouts": {
+      "claim": "Payouts reach the right people on time",
+      "ref": "features/payouts.json"
+    },
+    "exports": {
+      "claim": "Teams can export all of their data",
+      "ref": "features/exports.json"
+    },
+    "approvals": {
+      "claim": "Nothing moves without the approvals a team sets",
+      "ref": "features/approvals.json"
+    },
+    "forecasting": {
+      "claim": "Teams can forecast cash a quarter ahead",
+      "status": "planned",
+      "ticket": "ACME-412"
+    },
+    "sdk": {
+      "claim": "The SDK does what its docs say",
+      "ref": "open-source/sdk.json"
+    },
+    "contracts": {
+      "claim": "The contracts hold funds safely",
+      "ref": "open-source/contracts.json"
+    },
+    "deploy": {
+      "claim": "Deploys can be rolled back in minutes",
+      "ref": "internal/deploy.json"
+    },
+    "components": {
+      "claim": "The component library is accessible",
+      "ref": "internal/components.json"
     }
   }
 }

@@ -57,10 +57,10 @@ The global tree is one claim tree whose root is the mission. Under it sit the wo
 The tree has its own repo, apart from the code it grades: its evidence links pin a repo and a commit, so one repo can point into all of them.
 
 ```
-mission.json              root: the mission statement
-features.json             one ref per feature we sell     -> features/<name>.json
-open-source.json          one ref per public repo         -> open-source/<repo>.json
-internal.json             deploys, component library, ... -> internal/<name>.json
+mission.json              the mission, and under it the work areas as branches:
+                            features:    one ref per feature we sell     -> features/<name>.json
+                            open-source: one ref per public repo         -> open-source/<repo>.json
+                            internal:    deploys, component library, ... -> internal/<name>.json
 ```
 
 Find it as the checkout with `mission.json` at its top, usually a sibling of the code repos. If there is none, ask the person where it is before writing one. While a global tree exists, `claim`, `audit-claims`, and planning (`plan.md`) write their trees into it, under the area they belong to, instead of into a code repo's `docs/claims/`.
@@ -121,7 +121,7 @@ Draft tasks only when asked to plan, on the claim each would make true. Attachin
 ## Set it up
 
 1. Write `mission.json` with the mission as an open root, and ask the person for the wording. The mission is theirs, not yours.
-2. Add the work areas as children: `features`, `open-source`, `internal`, unless the person names others. Each is a ref to its own file whose root is a branch. Its `basis` says what the children are one of: features on the pricing page, public repos, systems every change passes through.
+2. Add the work areas as children: `features`, `open-source`, `internal`, unless the person names others. Each is a branch in `mission.json`. Its `basis` says what the children are one of: features on the pricing page, public repos, systems every change passes through.
 3. Under each area, add one open node per feature, repo, or system, with the status it has: a roadmap item is `planned`, an idea is `proposed`.
 4. Ask the person to agree to each area's definition. Stamp it with `tree.py review` when they do.
 5. Run `card` and serve the explorer.
@@ -130,8 +130,8 @@ Draft tasks only when asked to plan, on the claim each would make true. Attachin
 
 To bring an existing tree (from a code repo's `docs/claims/`, or a new one from `claim`) into the global tree:
 
-1. Move the file into its area's folder. Fix the paths of any refs inside it.
-2. `tree.py add TREE <area> <id> --claim "<its root claim>" --ref <area>/<file>.json`. Adding a part voids the area's review unless the part is `proposed`, so ask the person to agree again.
+1. Move the file into its area's folder (`features/`, `open-source/`, `internal/`). Fix the paths of any refs inside it.
+2. `tree.py add TREE <area> <id> --claim "<its root claim>" --ref <area>/<file>.json`, where `<area>` is the area's id in `mission.json`. Adding a part voids the area's review unless the part is `proposed`, so ask the person to agree again.
 3. Check the whole tree: `python3 ../claim/check.py mission.json`.
 4. Give its leaves owners: `tree.py own-blame mission.json --repos DIR --by NAME`. A leaf that cites code is owned by whoever wrote the most of it.
 
