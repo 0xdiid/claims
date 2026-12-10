@@ -74,10 +74,11 @@
 
 <h2 id="tree">The global tree</h2>
 <p>The global tree is one claim tree whose root is the mission. It lives in its own data-only repo, apart from the code it grades, because its evidence links pin a repo and a commit and so can point into all of them.</p>
-<pre><code>mission.json              root: the mission statement
-features.json             one ref per feature we sell     -&gt; features/&lt;name&gt;.json
-open-source.json          one ref per public repo         -&gt; open-source/&lt;repo&gt;.json
-internal.json             deploys, component library, ... -&gt; internal/&lt;name&gt;.json</code></pre>
+<pre><code>mission.json              the mission, and under it the work areas as branches:
+                            features:    one ref per feature we sell     -&gt; features/&lt;name&gt;.json
+                            open-source: one ref per public repo         -&gt; open-source/&lt;repo&gt;.json
+                            internal:    deploys, component library, ... -&gt; internal/&lt;name&gt;.json</code></pre>
+<p>The areas are small, so they live in <code>mission.json</code>. Each feature, repo, or system gets its own file, so edits to different trees never touch the same file.</p>
 <p>While a global tree exists, <code>claim</code>, <code>audit-claims</code>, and planning write their trees into it, under the area they belong to.</p>
 
 <h2 id="grade">Report cards</h2>
