@@ -37,7 +37,7 @@ STRENGTH_OF = {
 }
 # Whether we make the claim. Only 'shipped' counts toward its parent unless --include adds more.
 STATUSES = ("shipped", "planned", "proposed", "cut")
-# A task is drafted by an agent; only a person files it, and its ticket's state is synced back.
+# A task is drafted by an agent; only a person approves it. With a ticket, its state is the tracker's; without one, the person's.
 TASK_STATES = ("draft", "filed", "started", "done", "canceled")
 PROBE_TIMEOUT = 300
 KINDS = ("children", "grade", "ref")
@@ -152,8 +152,8 @@ def validate(tree, where):
                 problems.append(f"{at}: task {i} needs 'title', 'doneWhen', 'by', and 'date'")
             if task.get("state") not in TASK_STATES:
                 problems.append(f"{at}: task {i} state must be one of {list(TASK_STATES)}")
-            elif (task["state"] == "draft") == bool(task.get("ticket")):
-                problems.append(f"{at}: task {i} has a ticket exactly when it is not a draft")
+            elif task["state"] == "draft" and task.get("ticket"):
+                problems.append(f"{at}: task {i} is a draft, so it cannot have a ticket")
         if node.get("tasks") and "ref" in node:
             problems.append(f"{at}: a ref cannot carry tasks; put them on the node it points at")
         for i, link in enumerate(node.get("context", []), 1):
@@ -710,7 +710,7 @@ def self_test():
             "a": {"claim": "A", "status": "maybe", "children": ["a", "z"], "reviewed": {"by": "t", "date": "d"}},
             "b": {"claim": "B", "grade": "proven", "enforcedBy": "agent", "liveFrom": "soon", "source": [{"repo": "r"}]},
             "c": {"claim": "C", "grade": "proven", "enforcedBy": "probe"},
-            "d": {"claim": "D", "bugs": [{"note": "x"}], "context": [{"url": "http://x", "label": "x"}], "tasks": [{"title": "t", "doneWhen": "w", "by": "b", "date": "d", "state": "filed"}, {"title": "t"}], "verified": {"by": "t", "date": "d"}, "ticket": "", "source": [{"url": "javascript:alert(1)"}]},
+            "d": {"claim": "D", "bugs": [{"note": "x"}], "context": [{"url": "http://x", "label": "x"}], "tasks": [{"title": "t", "doneWhen": "w", "by": "b", "date": "d", "state": "draft", "ticket": "X-1"}, {"title": "t"}], "verified": {"by": "t", "date": "d"}, "ticket": "", "source": [{"url": "javascript:alert(1)"}]},
         },
         "maps": [{"diagram": {"nodes": [{"id": "n", "label": "N", "col": 0, "row": 0, "claims": ["nope"]}], "edges": [{"from": "n", "to": "q"}]}}],
         "decisions": [{"title": "D", "diagram": {"nodes": [{"id": "n", "label": "N", "col": 0, "row": 0}]}}, {"title": "E", "map": "nope"}],
@@ -755,7 +755,7 @@ def self_test():
             "source link", "cycle", "status 'maybe'", "needs 'probe' with 'run'", "map 1: missing 'title'", "edge to unknown node q", "'nope', which does not exist",
             "nothing in the diagram is lit", "decision 1: needs 'claims'", "at least 2 options", "decision 2: 'map' must be",
             "bug 1 needs 'note', 'by', and 'date'", "only a graded leaf can be 'verified'", "'ticket' must be", "context 1 needs an https", "url must start with https://",
-            "task 1 has a ticket exactly when", "task 2 needs 'title'", "task 2 state must be",
+            "task 1 is a draft, so it cannot", "task 2 needs 'title'", "task 2 state must be",
         )
         for expected in expected_problems:
             assert any(expected in p for p in problems), (expected, problems)

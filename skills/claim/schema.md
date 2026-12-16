@@ -109,7 +109,7 @@ An owner is `active` on the roster and in Linear, `unlisted` on the roster but n
 
 ## Tasks
 
-`tasks` is a list of `{ "title", "doneWhen", "by", "date", "state", "ticket"? }`: work that would make the claim hold, on the node it would fix. `doneWhen` names the test or check that proves it. `state` is `draft` until a person files it, then `filed`, `started`, `done`, or `canceled` as its ticket moves, and a task has a `ticket` exactly when it is not a draft. An agent may draft and drop drafts (`tree.py task`, `tree.py drop`), and may attach a ticket that already exists (`tree.py task --ticket ID --state STATE`). Filing a new ticket, and recording a later state change by hand (`tree.py track`), are a person's acts, done from the keeper app, which also syncs each ticket's state from Linear. A ref may not carry tasks. A task does not change a grade: the claim is graded again from its evidence once the work lands.
+`tasks` is a list of `{ "title", "doneWhen", "by", "date", "state", "ticket"? }`: work that would make the claim hold, on the node it would fix. `doneWhen` names the test or check that proves it. `state` is `draft` until a person approves it, then `filed`, `started`, `done`, or `canceled`. A tracker is optional: a task with a `ticket` takes its state from the tracker, one without is moved by a person in the keeper app's Inbox, and a draft never has a ticket. An agent may draft and drop drafts (`tree.py task`, `tree.py drop`), and may attach a ticket that already exists (`tree.py task --ticket ID --state STATE`). Approving a draft, filing a new ticket, and recording a later state change by hand (`tree.py track`) are a person's acts, done from the keeper app, which also syncs each ticket's state from Linear when Linear is set up. `tree.py work` lists what an agent may pick up with no person present, and `tree.py take` writes `worker: { "by", "date" }` on an approved task so only one agent starts it. A ref may not carry tasks. A task does not change a grade: the claim is graded again from its evidence once the work lands.
 
 ## Bugs
 
@@ -176,3 +176,5 @@ A decision is one question the person has to answer, as one slide:
 | `caption` | no | One line under the diagram |
 
 `decisions` holds open questions only. When the person answers one, record the answer where it belongs (a `reviewed` stamp, a leaf's `note`, a reworded claim, a ticket) and delete the decision.
+
+A person can also answer from the keeper app's Inbox, or with `tree.py decide`. Choosing the first option of a `Definition` decision stamps `reviewed` on each branch in `claims` and deletes the decision. Any other answer is written on the decision as `answer: { "option", "by", "date" }` for an agent to apply and then delete. Never write `answer` yourself.

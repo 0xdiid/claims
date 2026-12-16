@@ -10,8 +10,9 @@ export const EXAMPLE_TREE = join(CLAIMS, 'skills', 'keeper', 'example', 'mission
 
 export type Secrets = { openrouterKey?: string; linearKey?: string; notionKey?: string }
 // What lives in config.json. Keys are kept apart, encrypted by the app.
+// tickMinutes: how often the keeper runs with nobody asking. Unset or 0 is never.
 // repos: a folder of checkouts to use instead of the app's own workspace. extraRepos: owner/name to clone beyond what the tree cites.
-export type Settings = { tree?: string; repos?: string; extraRepos?: string[]; provider?: Provider; model?: string; linearTeam?: string }
+export type Settings = { tree?: string; repos?: string; extraRepos?: string[]; provider?: Provider; model?: string; linearTeam?: string; tickMinutes?: number }
 
 export type Config = {
   tree: string
@@ -25,6 +26,7 @@ export type Config = {
   openrouterKey?: string
   linear: { apiKey?: string; team?: string }
   notionKey?: string
+  tickMinutes: number
 }
 
 export const CONFIG_DIR = join(homedir(), '.config', 'claim-keeper')
@@ -66,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, dir = CONFIG_DI
     openrouterKey: env.OPENROUTER_API_KEY ?? secrets.openrouterKey,
     linear: { apiKey: env.LINEAR_API_KEY ?? secrets.linearKey, team: env.LINEAR_TEAM ?? s.linearTeam },
     notionKey: env.NOTION_API_KEY ?? secrets.notionKey,
+    tickMinutes: Math.max(0, Number(env.KEEPER_TICK_MINUTES ?? s.tickMinutes) || 0),
   }
 }
 

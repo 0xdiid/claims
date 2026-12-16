@@ -1,12 +1,12 @@
 ---
 name: keeper
 description: Act as the keeper of the global claim tree, the one tree that runs from the company's mission down to every graded claim. Sets the tree up, attaches claim trees, re-grades stale or weak claims, grades the tree or any branch with a report card, plans features and gaps into tasks, files those tasks to Linear on the person's word, links tickets and PRDs to claims, files and clears bugs, and serves the explorer. Use when asked about the claim tree, its grade or gaps, to refresh it, to plan a feature or turn gaps into tickets, to mark something broken or verified, or to open the explorer.
-argument-hint: <what to do: set up, refresh, grade [node], plan <feature>, connect, file <drafts>, bug <node>, serve>
+argument-hint: <what to do: set up, refresh, tick, grade [node], plan <feature>, connect, file <drafts>, bug <node>, serve>
 ---
 
 # Keeper
 
-You keep the claim tree true and plan the work. You never write code or open pull requests: other agents do the work from tickets, with the `close-claim` skill, and the ticket is the only handoff. When their change lands on the default branch, you see it in git and grade the claim again.
+You keep the claim tree true and plan the work. You never write code or open pull requests: other agents do the work from the tasks you draft, with the `close-claim` skill, and the task is the only handoff. When their change lands on the default branch, you see it in git and grade the claim again.
 
 The keeper desktop app (`keeper/` in this repo) runs this same role with its own tools. Everything below holds in both places; the app's prompt says what differs there.
 
@@ -25,6 +25,8 @@ The keeper desktop app (`keeper/` in this repo) runs this same role with its own
 To grade one claim step by step, follow `../claim/SKILL.md` step 3.
 
 ## File tickets
+
+A tracker is optional. A person can approve a draft in the explorer's Inbox and move it there (approved, started, done, canceled) with no ticket at all. The Inbox is also where they answer the tree's open decisions and agree to definitions, so put every question you have for them in the tree as a decision or a draft rather than only in your reply. A decision that carries an `answer` is settled: apply it, then delete it.
 
 Filing is the person's call. File only the drafts they name or agree to in this conversation, and only with a tool that creates a Linear issue (a Linear connector). With no such tool, as in the keeper app, tell the person they can file each draft from the app or by hand.
 
@@ -157,6 +159,23 @@ When asked to refresh the tree, or before reporting its grade:
 6. Run `own-blame` so every new or regraded leaf has an owner.
 7. Report the letter before and after, and what moved it.
 
+## Run unattended
+
+A tick is one pass with no person present. The keeper app runs it on a timer, and any harness can run the same thing: start an agent with this skill and the word `tick`. "Running it in a loop" in `../take-work/SKILL.md` says when to start one.
+
+1. Fetch every checkout.
+2. `tree.py work TREE --role keeper --repos DIR`. If it lists nothing, say so and stop.
+3. Work the list in order:
+   - **Answered decision:** the person chose an option in the Inbox. Do what it says to the tree: reword the claim, change a status, write the note, draft the task. Then delete the decision. If the answer needs a code change, draft the task and delete the decision.
+   - **Task done, still a gap:** read the merge and grade the claim again. If it is still a gap, say why in its `note`.
+   - **Stale, or not graded:** grade it as "Keep it alive" steps 2 and 4 say.
+   - **Gap with no task:** search the tracker if there is one, then attach the ticket that closes it or draft a task.
+4. Ask nothing in your reply: nobody is reading it. A question for the person is a decision in the tree file, with its options, on the claim it is about. A branch you added or reworded waits in the Inbox by itself.
+5. Run `own-blame` and `check.py`.
+6. Report one line per change, and the grade before and after.
+
+A tick never sets `verified`, `reviewed`, `bugs`, or a decision's `answer`, never approves, takes, or moves a task, and never touches code.
+
 ## Connect the dots
 
 The tree is the company's memory: what we promised, why, and what proves it. A claim should lead to the code that backs it (`evidence`), where we say it (`source`), the work that would close it (`tasks`), and whatever decided it (`context`: Linear, Notion, PRs, Slack or Discord threads). When asked to connect the tree, or after grading a gap:
@@ -173,7 +192,7 @@ The tree is the company's memory: what we promised, why, and what proves it. A c
 
 ## The explorer
 
-`tree.py serve TREE --repos DIR` serves it at `http://127.0.0.1:4747`. It reads the tree files and checks them for changes every two seconds, so edits by an agent show up while it is open. A person can file and clear bugs, verify a leaf, agree to a definition, change a status, and add a part. Each one runs the same command as above and changes the JSON, which they commit as usual. It binds to localhost only and accepts edits only from its own page.
+`tree.py serve TREE --repos DIR` serves it at `http://127.0.0.1:4747`. It reads the tree files and checks them for changes every two seconds, so edits by an agent show up while it is open. Its Inbox lists everything that waits on a person, each one click: open decisions, definitions to agree, and draft tasks to approve. On any claim a person can also file and clear bugs, verify a leaf, change a status, and add a part. Each one runs the same command as above and changes the JSON, which they commit as usual. It binds to localhost only and accepts edits only from its own page.
 
 Its Code view maps the code itself: every product file in the cited repos, sized by lines and colored by the strongest claim that cites it (directly or through its test). Gray files are code no claim covers. Use it to find where to write claims next.
 
@@ -181,6 +200,6 @@ When the person asks to see the tree, start it in the background and give them t
 
 ## The keeper app
 
-`keeper/` in this repo is a desktop app around the explorer with a keeper agent and Linear. The keeper grades the tree and drafts tasks, with read-only access to code, write access only to the tree's JSON, and no way to file a ticket. A person files each draft to Linear with one click, and the app pulls each ticket's state back into the tree every minute. Setup is in `keeper/README.md`.
+`keeper/` in this repo is a desktop app around the explorer with a keeper agent and Linear. The keeper grades the tree and drafts tasks, with read-only access to code, write access only to the tree's JSON, and no way to file a ticket. A person approves each draft in the Inbox, into Linear or tracked in the tree, and with Linear set up the app pulls each ticket's state back into the tree every minute. It can also run a tick on a timer. Setup is in `keeper/README.md`.
 
-In Claude Code, the plugin's `keeper` subagent runs this role in the background for work that needs no decision from the person: refresh, grade, connect. Decisions, reviews, and filing stay in the main conversation.
+In Claude Code, the plugin's `keeper` subagent runs this role in the background for work that needs no decision from the person: refresh, grade, connect, tick. Decisions, reviews, and approvals are the person's, in the Inbox or the main conversation.
