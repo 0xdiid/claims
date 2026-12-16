@@ -41,6 +41,8 @@ export function keeperTools(cfg: Config, linear: Linear) {
   return [
     tool('card', 'Report card and work queue for the whole tree, or for one node. Compares evidence with each checkout\'s origin/HEAD.', { node: z.string().optional() },
       safe(async ({ node }) => result(await tree(['card', T, '--repos', cfg.repos, ...(node ? ['--node', node] : [])])))),
+    tool('work', 'What the tree needs from you with no person asking: answered decisions to apply, claims to grade again, gaps to plan. Empty means stop.', {},
+      safe(async () => result(await tree(['work', T, '--role', 'keeper', '--repos', cfg.repos])))),
     tool('check', 'Validate every file the tree reaches. Run after any edit you make to a tree file.', {},
       safe(async () => result(await run('python3', [CHECK_PY, T])))),
     tool('add_part', 'Add a part under a branch or open node. A part that is not proposed voids the parent\'s reviewed definition.',
@@ -50,7 +52,7 @@ export function keeperTools(cfg: Config, linear: Linear) {
     tool('set_status', 'Set a node\'s status: shipped, planned, proposed, or cut (cut needs a note).',
       { node: z.string(), status: z.enum(['shipped', 'planned', 'proposed', 'cut']), note: z.string().optional(), ticket: z.string().optional() },
       safe(async ({ node, status, note, ticket }) => result(await tree(['status', T, node, status, ...(note ? ['--note', note] : []), ...(ticket ? ['--ticket', ticket] : [])])))),
-    tool('draft_task', 'Draft a task on the claim it would make true. A person files drafts to Linear from the app; you cannot.',
+    tool('draft_task', 'Draft a task on the claim it would make true. A person approves drafts in the app\'s Inbox; you cannot.',
       { node: z.string(), title: z.string(), done_when: z.string().describe('The test or check that proves the claim once the work lands') },
       safe(async ({ node, title, done_when }) => result(await tree(['task', T, node, '--title', title, '--done-when', done_when, '--by', by])))),
     tool('attach_ticket', 'Attach a Linear ticket that already exists as a task on the claim it would make true. Use linear_search first. This never creates a ticket.',
@@ -71,7 +73,7 @@ export function keeperTools(cfg: Config, linear: Linear) {
       safe(async ({ node, person, from_blame }) => result(await tree(['own', T, node, '--person', person, '--by', by, ...(from_blame ? ['--from', 'blame'] : [])])))),
     tool('owners_from_blame', 'Give every leaf that has no owner the person blame suggests, in one pass over the whole tree. Never replaces an owner. Run it after adding or grading claims.', {},
       safe(async () => result(await run('python3', [TREE_PY, 'own-blame', T, '--repos', cfg.repos, '--by', by], undefined, 1_800_000)))),
-    tool('drop_task', 'Remove a draft task (1-based index on that node). Filed tasks are closed in Linear, not here.', { node: z.string(), task: z.number().int().min(1) },
+    tool('drop_task', 'Remove a draft task (1-based index on that node). An approved task is closed by a person, not here.', { node: z.string(), task: z.number().int().min(1) },
       safe(async ({ node, task }) => result(await tree(['drop', T, node, '--task', String(task)])))),
     tool('git', 'Read-only git in one checkout under the workspace: log, show, diff, grep, ls-files, ls-tree, rev-parse, blame. Read the default branch with `show origin/HEAD:<path>`; a checkout may have another branch checked out.',
       { repo: z.string().describe('Checkout folder name, e.g. app'), args: z.array(z.string()) },
@@ -104,6 +106,11 @@ export function keeperTools(cfg: Config, linear: Linear) {
       safe(async ({ page }) => text(await notion.page(page)))),
   ]
 }
+
+export const TICK = 'Tick: follow "Run unattended" in the keeper skill. Nobody is reading your reply, so put every question in the tree as a decision.'
+
+// The keeper's own queue as JSON, for deciding whether a tick has anything to do.
+export const keeperWork = async (cfg: Config) => (await tree(['work', cfg.tree, '--role', 'keeper', '--repos', cfg.repos, '--json'])).out
 
 export async function citedRepos(cfg: Config): Promise<string[]> {
   const r = await tree(['repos', cfg.tree])
@@ -142,14 +149,14 @@ The tree's root is ${cfg.tree}. The code checkouts it grades are folders under $
 
 Follow the keeper skill below. In this app:
 
-- Use your tools in place of tree.py and check.py: card, check, add_part, set_status, draft_task, attach_ticket, link_context, blame, set_owner, owners_from_blame, drop_task, git, fetch. Run check after each edit you make with Edit or Write. Skip probes.
+- Use your tools in place of tree.py and check.py: card, work, check, add_part, set_status, draft_task, attach_ticket, link_context, blame, set_owner, owners_from_blame, drop_task, git, fetch. Run check after each edit you make with Edit or Write. Skip probes.
 - Code is read-only to you: Read, Grep, Glob, and the git tool. ${cfg.managed
       ? 'The workspace is yours alone: each checkout sits on its default branch, so read files directly and pin evidence to \`git rev-parse HEAD\`. Run fetch before grading so it is current; fetch with an owner/name clones a repo the tree does not cite yet.'
       : 'Read the default branch with \`git show origin/HEAD:<path>\` and pin evidence to \`git rev-parse origin/HEAD\`.'}
 - Search Linear with linear_search and linear_issue, Notion with notion_search and notion_page.
-- Never set \`verified\`, \`reviewed\`, or \`bugs\`, and never change a task's state or ticket once it is on the tree: the person does those in the app.
+- Never set \`verified\`, \`reviewed\`, \`bugs\`, or a decision's \`answer\`, and never change a task's state or ticket once it is on the tree: the person does those in the app.
 - You have no tool that files a ticket. When asked to file, create, or add tasks in Linear, draft them and tell the person they can file each draft from the app.
-- You cannot publish pages. Where a skill says to publish one or to ask with a decision slide, ask in your reply instead, and keep the plan in the tree as draft tasks.
+- You cannot publish pages. Where a skill says to ask with a decision slide, write the decision into the tree file: the person answers it in the app's Inbox. A decision that has an \`answer\` is settled: record the answer where it belongs, then delete the decision. Keep the plan in the tree as draft tasks.
 
 For how to grade one claim step by step, read ${join(CLAIMS, 'skills/claim/SKILL.md')}. To plan a feature, read ${join(CLAIMS, 'skills/keeper/plan.md')}.
 

@@ -374,6 +374,20 @@ form textarea { min-height: 64px; resize: vertical; }
 .task small { color: var(--muted); font: 11px var(--mono); }
 .task .acts { display: flex; gap: 6px; margin-top: 2px; }
 .task .btn { font-size: 12px; padding: 3px 10px; }
+.inbox { max-width: 760px; }
+.inbox .signer { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.inbox .signer input { border: 1px solid var(--line); background: var(--raise); border-radius: 6px; padding: 4px 8px; font: inherit; color: var(--fg); }
+.cards { display: grid; gap: 12px; }
+.dcard { border: 1px solid var(--line); border-radius: 10px; background: var(--raise); padding: 16px 18px; display: grid; gap: 10px; font-size: 13.5px; }
+.dcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.dcard h4 { margin: 0; font: 400 21px/1.2 var(--serif); text-wrap: balance; }
+.dcard ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.dcard small { color: var(--muted); }
+.dcard .where { border: 0; background: none; padding: 0; font: 11px var(--mono); color: var(--muted); cursor: pointer; text-align: right; overflow-wrap: anywhere; }
+.dcard button.where:hover { color: var(--fg); }
+.dcard .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dcard .opts { display: grid; gap: 8px; }
+.dcard .opts div { display: flex; gap: 10px; align-items: baseline; }
 #keeperPane { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; overflow: hidden; }
 .log { overflow-y: auto; display: grid; gap: 10px; align-content: start; min-height: 0; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .msg { font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .25s ease-out both; }
@@ -417,7 +431,7 @@ form textarea { min-height: 64px; resize: vertical; }
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="13" height="22" rx="2" fill="var(--integration)"/><rect x="16" y="1" width="7" height="9" rx="2" fill="var(--unit)"/><rect x="16" y="12" width="7" height="5" rx="1.5" fill="var(--agent)"/><rect x="16" y="19" width="7" height="4" rx="1.5" fill="var(--gap)"/></svg><span>Claim Tree</span></div>
-  <nav class="nav" id="mode" aria-label="View"><button data-mode="score">Scorecard</button><button data-mode="explore">Explore</button><button data-mode="code">Code</button></nav>
+  <nav class="nav" id="mode" aria-label="View"><button data-mode="inbox" id="navInbox">Inbox</button><button data-mode="score">Scorecard</button><button data-mode="explore">Explore</button><button data-mode="code">Code</button></nav>
   <div class="tools">
     <label class="find"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><input type="search" id="search" placeholder="Search claims" aria-label="Search claims"><kbd>/</kbd></label>
     <span class="status" title="Watching the tree files for changes"><span class="live" id="live"></span><span id="liveText">Live</span></span>
@@ -451,7 +465,7 @@ form textarea { min-height: 64px; resize: vertical; }
   const STRENGTHS = ['planned', 'agent', 'human', 'integration', 'unit'];
   const LABEL = { planned: 'Planned', agent: 'Agent-verified', human: 'Human-verified', integration: 'Integration tested', unit: 'Unit / formal', gap: 'Gap or bug' };
   const ENFORCED = { agent: 'an agent read it once', comment: 'a comment or doc', review: 'a person checked it', integration: 'an integration test', probe: 'a probe of the running system', unit: 'a unit test', test: 'a unit test', lint: 'a lint rule', type: 'the type system', formal: 'formal verification' };
-  const QUEUE = { bugs: 'Open bugs', landed: 'Tickets done, claim still a gap', gaps: 'Gaps', drafts: 'Draft tasks to file', unreviewed: 'Definitions not reviewed', stale: 'Stale evidence', open: 'Not graded yet', informal: 'Agent-verified only' };
+  const QUEUE = { bugs: 'Open bugs', landed: 'Tasks done, claim still a gap', gaps: 'Gaps', drafts: 'Draft tasks to approve', unreviewed: 'Definitions not reviewed', stale: 'Stale evidence', open: 'Not graded yet', informal: 'Agent-verified only' };
   const TASK_C = { draft: 'planned', filed: 'human', started: 'integration', done: 'unit', canceled: 'planned' };
   // Present only in the desktop app, which adds the keeper agent and Linear filing.
   const desk = window.keeper || null;
@@ -605,6 +619,71 @@ form textarea { min-height: 64px; resize: vertical; }
       <div class="groups">${[...top.children].sort(weakestFirst).map((g) => `<div class="group"><small data-uid="${g.uid}" title="${esc(g.claim)}">${esc(g.claim)}</small><div class="sq">${(g.children ? leavesOf(g) : [g]).map(sq).join('')}</div></div>`).join('')}</div></div>`).join('');
   }
   function setMode(m) { mode = m; store.set('mode', m); }
+
+  // ---------- inbox: everything that waits on a person ----------
+  // A task with a ticket moves in its tracker; one without moves here.
+  const NEXT = { filed: [['started', 'Start'], ['canceled', 'Cancel']], started: [['done', 'Done'], ['canceled', 'Cancel']] };
+  const taskLabel = (t) => (t.ticket ? `${t.ticket} · ${t.state}` : t.state === 'filed' ? 'approved' : t.state) + (t.worker ? ` · ${t.worker.by}` : '');
+  function taskActs(n, t, i) {
+    if (!data.editable) return '';
+    const at = `data-key="${esc(n.key)}" data-task="${i + 1}"`;
+    const btn = (label, state, primary) => `<button class="btn${primary ? ' primary' : ''}" data-act="track" data-state="${state}" ${at}>${label}</button>`;
+    if (t.state === 'draft') return `<div class="acts">${desk && deskInfo.linear ? `<button class="btn primary" data-act="file" ${at}>File in Linear</button>${btn('Track here', 'filed')}` : btn('Approve', 'filed', true)}<button class="btn" data-act="drop" ${at}>Drop</button></div>`;
+    if (t.ticket || !NEXT[t.state]) return '';
+    return `<div class="acts">${NEXT[t.state].map(([state, label], j) => btn(label, state, !j)).join('')}</div>`;
+  }
+  let refocus = false;
+  const signer = () => ($('signer')?.value ?? store.get('me', data.me || '')).trim();
+  function act(t) {
+    const { act: a, key, state, title, option } = t.dataset, task = Number(t.dataset.task);
+    if (!data.editable) return toast('This is a snapshot: open the live tree to sign off', true);
+    if (a === 'file') return fileTask(t, key, task);
+    if (a === 'track') return send({ op: 'track', node: key, task, state });
+    if (a === 'drop') return send({ op: 'drop', node: key, task });
+    if (!signer()) return toast('Say who is signing off first', true);
+    store.set('me', signer());
+    if (a === 'review') return send({ op: 'review', node: key, by: signer() });
+    if (a === 'decide') return send({ op: 'decide', node: key, title, option, by: signer() });
+  }
+  function inbox() {
+    const seen = new Set(), all = under('0').filter((n) => !seen.has(n.key) && seen.add(n.key));
+    const tasks = all.flatMap((n) => (n.tasks || []).map((t, i) => ({ n, t, i })));
+    const decisions = (data.decisions || []).filter((d) => !d.answer);
+    // A definition already put as a question shows once, as that question.
+    const asked = new Set(decisions.filter((d) => d.band === 'Definition').flatMap((d) => d.claims));
+    const parked = (n) => pathTo(n.uid).some((p) => ['cut', 'proposed'].includes(p.status));
+    return {
+      decisions,
+      answered: (data.decisions || []).filter((d) => d.answer),
+      reviews: all.filter((n) => n.children && n.review !== 'reviewed' && !asked.has(n.key) && !parked(n)),
+      drafts: tasks.filter((x) => x.t.state === 'draft'),
+      doing: tasks.filter((x) => !x.t.ticket && NEXT[x.t.state]),
+    };
+  }
+  const inboxCount = () => { const b = inbox(); return b.decisions.length + b.reviews.length + b.drafts.length; };
+  function renderInbox() {
+    const b = inbox(), uidOf = (key) => [...byUid.values()].find((n) => n.key === key)?.uid;
+    const where = (n) => `<button class="where" data-uid="${n.uid}">${esc(n.key)}</button>`;
+    const decision = (d) => `<article class="dcard"><div class="top"><span class="tag">${esc(d.band || 'Decision')}</span><span class="where">${esc(d.file)}</span></div><h4>${esc(d.title)}</h4>
+      ${(d.points || []).map((pt) => `<div><small>${esc(pt.label)}</small> ${esc(pt.text)}</div>`).join('')}
+      <div class="acts">${d.claims.map(uidOf).filter(Boolean).map((u) => `<button class="where" data-uid="${u}">${esc(clip(byUid.get(u).claim, 60))}</button>`).join('')}</div>
+      <div class="opts">${d.options.map((o, j) => `<div><button class="btn${j ? '' : ' primary'}" data-act="decide" data-key="${esc(d.node)}" data-title="${esc(d.title)}" data-option="${esc(o.label)}">${esc(o.label)}</button>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</div>`).join('')}</div></article>`;
+    const review = (n) => `<article class="dcard"><div class="top"><span class="tag" style="--c:${color('stale')}">Definition · ${esc(n.review)}</span>${where(n)}</div><h4>${esc(n.claim)}</h4>
+      <div class="hint">${n.children.length === 1 ? 'Does this one part make it true?' : `Do these ${n.children.length} parts, taken together, make it true?`}${n.basis ? ' Basis: ' + esc(n.basis) : ''}</div>
+      <ol>${n.children.map((c) => `<li>${esc(c.claim)}${c.status !== 'shipped' ? ` <small>(${esc(c.status)})</small>` : ''}</li>`).join('')}</ol>
+      <div class="acts"><button class="btn primary" data-act="review" data-key="${esc(n.key)}">Agree</button><button class="btn" data-uid="${n.uid}">Open to revise</button></div></article>`;
+    const task = ({ n, t, i }) => `<article class="dcard"><div class="top"><span class="tag" style="--c:${color(TASK_C[t.state])}">Task · ${esc(taskLabel(t))}</span>${where(n)}</div><h4>${esc(t.title)}</h4>
+      <div><small>Makes true</small> ${esc(n.claim)}</div><div><small>Done when</small> ${esc(t.doneWhen)}</div>${taskActs(n, t, i)}</article>`;
+    const section = (title, list, card) => list.length ? `<section><h3>${title} · ${list.length}</h3><div class="cards">${list.map(card).join('')}</div></section>` : '';
+    const waiting = b.answered.length ? `<section><h3>Answered, not applied yet · ${b.answered.length}</h3>${b.answered.map((d) => `<div class="hint">${esc(d.title)}: <b>${esc(d.answer.option)}</b> (${esc(d.answer.by)}, ${esc(d.answer.date)})</div>`).join('')}
+      ${desk ? '<div><button class="btn" data-apply="1">Have the keeper apply them</button></div>' : '<div class="hint">An agent running the keeper skill applies these and closes them.</div>'}</section>` : '';
+    const body = section('Decisions', b.decisions, decision) + section('Definitions to agree', b.reviews, review) + section('Tasks to approve', b.drafts, task);
+    $('explore').classList.remove('mapmode');
+    $('explore').innerHTML = `<div class="score inbox">
+      <div class="score-hero"><div><h2>Inbox</h2><label class="signer">Signing off as <input id="signer" value="${esc(store.get('me', data.me || ''))}"></label></div></div>
+      ${body || '<p class="empty">Nothing waits on you.</p>'}${waiting}${section('In progress, tracked here', b.doing, task)}</div>`;
+    if (refocus) $('explore').querySelector('.dcard .btn.primary')?.focus();
+  }
   function renderScore() {
     const root = data.tree, c = root.card, q = data.queue || {}, auto = ['unit', 'integration'], cov = data.coverage;
     $('explore').classList.remove('mapmode');
@@ -636,6 +715,12 @@ form textarea { min-height: 64px; resize: vertical; }
     // Searching or filtering only makes sense in the explorer.
     if (query || filter) setMode('explore');
     document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    // A snapshot has nobody to sign off, so it has no Inbox.
+    $('navInbox').hidden = !data.editable;
+    if (mode === 'inbox' && !data.editable) mode = 'score';
+    $('navInbox').textContent = `Inbox · ${inboxCount()}`;
+    document.querySelectorAll('#mode button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    if (mode === 'inbox') return renderInbox();
     if (mode === 'score') return renderScore();
     if (mode === 'code') return renderCode();
     renderMap();
@@ -936,10 +1021,9 @@ form textarea { min-height: 64px; resize: vertical; }
     if (n.via) facts.push(['Defined in', n.file]);
     if (n.untracked) facts.push(['Freshness', 'no evidence link, so nothing tracks it']);
     const bugs = (n.bugs || []).map((b, i) => `<div class="bug"><div>${esc(b.note)}</div><small>${esc(b.by)}, ${esc(b.date)}${b.ticket ? ' · ' + esc(b.ticket) : ''}</small>${data.editable ? `<button class="btn" data-fix="${i + 1}">Mark fixed</button>` : ''}</div>`).join('');
-    const tasks = (n.tasks || []).map((t, i) => `<div class="task"><div><span class="tag" style="--c:${color(TASK_C[t.state])}">${esc(t.ticket ? t.ticket + ' · ' + t.state : t.state)}</span></div>
+    const tasks = (n.tasks || []).map((t, i) => `<div class="task"><div><span class="tag" style="--c:${color(TASK_C[t.state])}">${esc(taskLabel(t))}</span></div>
       <b>${esc(t.title)}</b><div><small>Done when</small> ${esc(t.doneWhen)}</div><small>${esc(t.by)}, ${esc(t.date)}</small>
-      ${t.state === 'draft' && data.editable ? `<div class="acts">${desk && deskInfo.linear ? `<button class="btn primary" data-file="${i + 1}">File in Linear</button>` : ''}<button class="btn" data-drop="${i + 1}">Drop</button></div>` : ''}</div>`).join('');
-    const drafts = (n.tasks || []).some((t) => t.state === 'draft');
+      ${taskActs(n, t, i)}</div>`).join('');
     const plan = desk && n.strength !== 'unit' ? '<button class="btn" data-plan="1">Ask the keeper to plan this</button>' : '';
     $('nodePane').innerHTML = `
       ${crumbs ? `<div class="crumbs">${crumbs}</div>` : ''}
@@ -948,7 +1032,7 @@ form textarea { min-height: 64px; resize: vertical; }
       ${n.children ? '' : hubHtml(n)}
       ${n.card ? cardHtml(n.card) : ''}
       ${bugs ? `<section><h3>Open bugs</h3><div style="display:grid;gap:6px">${bugs}</div></section>` : ''}
-      ${tasks || plan ? `<section id="sec-tasks"><h3>Tasks</h3><div style="display:grid;gap:6px">${tasks}${desk && drafts && !deskInfo.linear ? '<p class="hint">Add a Linear key and team to the keeper config to file drafts.</p>' : ''}${plan}</div></section>` : ''}
+      ${tasks || plan ? `<section id="sec-tasks"><h3>Tasks</h3><div style="display:grid;gap:6px">${tasks}${plan}</div></section>` : ''}
       ${n.stale ? `<section><h3>Stale evidence</h3>${n.stale.map((s) => `<p class="hint">${esc(s)}</p>`).join('')}</section>` : ''}
       ${own.length ? `<section id="sec-owner"><h3>${n.owner || !n.children ? 'Owner' : 'Owners'}</h3><div class="owners">${own.slice(0, 6).map(([o, c]) => `<div><span>${avatar(o.person)}${ownerName(o)}</span><small>${n.children && !n.owner ? `${c} claim${c > 1 ? 's' : ''}` : o.from === 'blame' ? `from git blame, ${esc(o.date)}` : `${esc(o.by)}, ${esc(o.date)}`}</small></div>`).join('')}</div></section>` : ''}
       ${facts.length ? `<section><h3>Details</h3><dl>${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : ''}
@@ -1033,6 +1117,14 @@ form textarea { min-height: 64px; resize: vertical; }
 
   $('explore').addEventListener('click', (e) => {
     if (mode === 'code') return codeClick(e);
+    const a = e.target.closest('[data-act]');
+    if (a) {
+      // After a sign-off, put the next one under Enter.
+      refocus = a.dataset.act !== 'track' || a.dataset.state === 'filed';
+      return void act(a);
+    }
+    refocus = false;
+    if (e.target.closest('[data-apply]')) return ask('Apply every decision in the tree that has an answer: record the answer where it belongs, then delete the decision.');
     if (e.target.closest('[data-work]')) return showTab('work');
     const person = e.target.closest('[data-owner]');
     if (person) { filter = `owner:${person.dataset.owner}`; lens = 'owner'; store.set('lens', lens); setMode('explore'); setFocus('0'); return render(); }
@@ -1041,7 +1133,7 @@ form textarea { min-height: 64px; resize: vertical; }
     const l = e.target.closest('[data-lens]');
     if (l) { lens = l.dataset.lens; store.set('lens', lens); return render(); }
     const t = e.target.closest('[data-zoom],[data-uid],[data-focus],[data-clear]'); if (!t) return;
-    if (mode === 'score') { setMode('explore'); return select(t.dataset.uid, { open: true }); }
+    if (mode === 'score' || mode === 'inbox') { setMode('explore'); return select(t.dataset.uid, { open: true }); }
     if (t.dataset.clear) { filter = null; query = ''; $('search').value = ''; render(); return; }
     if (t.dataset.zoom || t.dataset.focus) return select(t.dataset.zoom || t.dataset.focus, { open: true });
     select(t.dataset.uid);
@@ -1051,14 +1143,16 @@ form textarea { min-height: 64px; resize: vertical; }
     if (b.dataset.mode === 'score') { filter = null; query = ''; $('search').value = ''; }
     setMode(b.dataset.mode); $('explore').scrollTop = 0; render(); });
   $('explore').addEventListener('keydown', (e) => {
+    if (mode === 'inbox') return;
     if (mode === 'score') { if (e.key === 'Enter' && e.target.dataset.uid) e.target.click(); return; }
     if (e.target.matches('input, textarea')) return;
     if (mode === 'code') { if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && codeFocus) { e.preventDefault(); zoomCode(upOf(codeFocus)); } return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && focus !== '0') { e.preventDefault(); const from = focus; setFocus(parent.get(focus)); select(from); }
   });
   document.querySelector('aside').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-select],[data-copy],[data-fix],[data-drop],[data-file],[data-plan],[data-go]');
+    const t = e.target.closest('[data-select],[data-copy],[data-fix],[data-act],[data-plan],[data-go]');
     if (!t) return;
+    if (t.dataset.act) return act(t);
     if (t.dataset.go) {
       const el = $(`sec-${t.dataset.go === 'tests' ? 'evidence' : t.dataset.go}`);
       return el ? el.scrollIntoView({ behavior: 'smooth', block: 'start' }) : toast(`No ${t.dataset.label.toLowerCase()} linked yet`);
@@ -1066,8 +1160,6 @@ form textarea { min-height: 64px; resize: vertical; }
     if (t.dataset.select) select(t.dataset.select, { open: true });
     if (t.dataset.copy) navigator.clipboard?.writeText(t.dataset.copy).then(() => toast('Copied ' + t.dataset.copy), () => toast('Copy failed', true));
     if (t.dataset.fix) send({ op: 'fix', node: byUid.get(selected).key, bug: Number(t.dataset.fix) });
-    if (t.dataset.drop) send({ op: 'drop', node: byUid.get(selected).key, task: Number(t.dataset.drop) });
-    if (t.dataset.file) fileTask(t, byUid.get(selected).key, Number(t.dataset.file));
     if (t.dataset.plan) { const n = byUid.get(selected); ask(`Plan the work for ${n.key} ("${n.claim}"): find what keeps it from holding, check Linear for existing tickets, and draft tasks for the rest.`); }
   });
   document.querySelector('aside').addEventListener('submit', (e) => {
@@ -1115,7 +1207,7 @@ form textarea { min-height: 64px; resize: vertical; }
   function applyInfo(info) {
     deskInfo = info; busy(info.busy);
     $('keeperInfo').textContent = `The keeper (${info.model} via ${info.provider === 'openrouter' ? 'OpenRouter' : 'Anthropic'}) grades the tree and drafts tasks. It never changes code or files tickets. ` +
-      (info.linear ? `You file drafts to Linear team ${info.team} from each claim.` : 'Linear is not set up in Settings, so drafts cannot be filed yet.');
+      (info.linear ? `You approve drafts from the Inbox, into Linear team ${info.team} or tracked here.` : 'You approve drafts from the Inbox and track them here. Add Linear in Settings to file them there instead.');
     if (data && !data.problems) renderPanel();
   }
   async function renderSettings() {
@@ -1150,7 +1242,9 @@ form textarea { min-height: 64px; resize: vertical; }
         <section><h3>Model</h3><div style="display:grid;gap:8px">
           <label>Provider<select name="provider">${s.providers.map((p) => `<option value="${p}" ${p === s.provider ? 'selected' : ''}>${p === 'openrouter' ? 'OpenRouter' : 'Anthropic (Claude login or ANTHROPIC_API_KEY)'}</option>`).join('')}</select></label>
           ${field('Model', 'model', s.model)}
-          ${field('OpenRouter key', 'openrouterKey', '', `type="password" autocomplete="off" placeholder="${s.hasOpenrouterKey ? 'Saved. Type a new one to replace it' : 'sk-or-…'}"`)}</div></section>
+          ${field('OpenRouter key', 'openrouterKey', '', `type="password" autocomplete="off" placeholder="${s.hasOpenrouterKey ? 'Saved. Type a new one to replace it' : 'sk-or-…'}"`)}
+          ${field('Run the keeper by itself every (minutes, 0 for never)', 'tickMinutes', s.tickMinutes, 'type="number" min="0" step="1"')}
+          <p class="hint">It applies the decisions you answered, grades again what moved, and drafts tasks for gaps. It runs only when there is something new to do, and what it needs from you lands in the Inbox.</p></div></section>
         <section><h3>Linear</h3><div style="display:grid;gap:8px">
           ${field('API key', 'linearKey', '', `type="password" autocomplete="off" placeholder="${s.hasLinearKey ? 'Saved. Type a new one to replace it' : 'lin_api_…'}"`)}
           ${field('Team key', 'linearTeam', s.linearTeam, 'placeholder="PE"')}</div></section>
@@ -1160,7 +1254,7 @@ form textarea { min-height: 64px; resize: vertical; }
         <p class="hint">Keys are encrypted with your macOS keychain and never shown again.${s.overridden.length ? ` Set in the environment, so these win over what you save: ${esc(s.overridden.join(', '))}.` : ''}</p>
         <button class="btn primary">Save</button>
       </form>`;
-    $('settingsForm').dataset.initial = JSON.stringify({ tree: s.tree, repos: s.managed ? '' : s.repos, extraRepos: s.extraRepos.join('\n'), provider: s.provider, model: s.model, linearTeam: s.linearTeam });
+    $('settingsForm').dataset.initial = JSON.stringify({ tree: s.tree, repos: s.managed ? '' : s.repos, extraRepos: s.extraRepos.join('\n'), provider: s.provider, model: s.model, linearTeam: s.linearTeam, tickMinutes: String(s.tickMinutes) });
   }
   $('settingsPane').addEventListener('click', async (e) => {
     if (e.target.id === 'syncBtn') { e.target.disabled = true; return desk.syncRepos(); }

@@ -13,6 +13,9 @@ Usage: python3 tree.py card TREE [--node NODE] [--include STATUS] [--repos DIR]
        python3 tree.py add TREE PARENT ID --claim TEXT [--status STATUS] [--ref FILE] [--basis TEXT]
        python3 tree.py task TREE NODE --title TEXT --done-when TEXT --by NAME
        python3 tree.py drop TREE NODE --task N
+       python3 tree.py work TREE [--role keeper|builder] [--repos DIR] [--json]
+       python3 tree.py take TREE NODE --task N --by NAME
+       python3 tree.py decide TREE NODE --title TEXT --option LABEL --by NAME
        python3 tree.py track TREE NODE --task N --state STATE [--ticket ID]
        python3 tree.py --self-test
 
@@ -60,7 +63,7 @@ INFORMAL_SHARE = 0.5
 # The work queue, in the order to work it.
 QUEUE = {
     "bugs": "Open bugs",
-    "landed": "Tickets done, claim still a gap",
+    "landed": "Tasks done, claim still a gap",
     "gaps": "Gaps",
     "drafts": "Draft tasks to file",
     "unreviewed": "Not reviewed",
@@ -287,11 +290,17 @@ def build(root, counted=("shipped",), checkouts=None):
         if out["strength"] == "gap":
             for task in node.get("tasks", []):
                 if task["state"] == "done":
-                    todo("landed", f"{task['ticket']} is done but this is still a gap: grade it again")
+                    todo("landed", f"{task.get('ticket') or task['title']} is done but this is still a gap: grade it again")
         return {k: v for k, v in out.items() if v not in (None, [])}, stats
 
     tree, _ = walk(root, trees[root]["root"], "0", True)
+    # Open questions the tree files carry, each addressed by its file's root so an answer can be written back.
+    decisions = [{"node": key(p, t["root"]), "file": rel(p), "title": d["title"],
+                  "claims": [key(*C.ref_target(p, c, trees)) if "#" in c else key(p, c) for c in d.get("claims", [])],
+                  **{f: d[f] for f in ("band", "points", "options", "answer") if d.get(f)}}
+                 for p, t in trees.items() for d in t.get("decisions", [])]
     return [], {
+        "decisions": decisions,
         "root": root.name,
         "tree": tree,
         "queue": {k: queue[k] for k in QUEUE if queue[k]},
@@ -601,6 +610,58 @@ def card_text(data, uid="0"):
     return "\n".join(lines)
 
 
+# What an agent may pick up with no person in the loop, in the order to do it. Everything else waits in the Inbox.
+WORK = {
+    "answer": "A person answered this decision: record the answer where it belongs, then delete the decision",
+    "landed": "Its task is done: grade the claim again",
+    "stale": "Its evidence moved: grade it again and pin the links",
+    "open": "Not graded yet: grade it",
+    "plan": "A gap with no task: draft one",
+    "task": "Approved and not taken: take it, then do it",
+}
+
+
+def work(data, role=None):
+    """The work that needs no person. A keeper keeps the tree; a builder changes code. Each node is listed once."""
+    nodes, stack = {}, [data["tree"]]
+    while stack:
+        n = stack.pop(0)
+        nodes.setdefault(n["key"], n)
+        stack = n.get("children", []) + stack
+    by_uid = lambda kind: [find(data["tree"], i["uid"]) for i in data["queue"].get(kind, [])]
+    live = lambda n: any(t["state"] in ("draft", "filed", "started") for t in n.get("tasks", []))
+    item = lambda kind, n, **more: {"kind": kind, "do": WORK[kind], "node": n["key"], "claim": n["claim"], **more}
+    out = []
+    if role != "builder":
+        out += [{"kind": "answer", "do": WORK["answer"], "node": d["node"], "title": d["title"], "answer": d["answer"]["option"]}
+                for d in data["decisions"] if d.get("answer")]
+        out += [item("landed", n) for n in by_uid("landed")]
+        out += [item("stale", n, detail="; ".join(n["stale"])) for n in by_uid("stale")]
+        out += [item("open", n) for n in by_uid("open") if n["kind"] != "branch"]
+        out += [item("plan", n, **({"detail": n["note"]} if n.get("note") else {})) for n in by_uid("gaps") if not live(n)]
+    if role != "keeper":
+        out += [item("task", n, task=i, title=t["title"], doneWhen=t["doneWhen"], **({"ticket": t["ticket"]} if t.get("ticket") else {}))
+                for n in nodes.values() for i, t in enumerate(n.get("tasks", []), 1) if t["state"] == "filed" and "worker" not in t]
+    seen = set()
+    return [w for w in out if (k := json.dumps(w, sort_keys=True)) not in seen and not seen.add(k)]
+
+
+def work_text(items):
+    if not items:
+        return "Nothing to do: what is left waits on a person, in the Inbox."
+    lines = []
+    for kind in WORK:
+        mine = [w for w in items if w["kind"] == kind]
+        if mine:
+            lines.append(f"{WORK[kind]}:")
+        for w in mine:
+            what = f"{w['title']} = {w['answer']}" if kind == "answer" else w["claim"]
+            if kind == "task":
+                what = f"task {w['task']}{' (' + w['ticket'] + ')' if 'ticket' in w else ''}: {w['title']}. Done when: {w['doneWhen']}"
+            lines.append(f"  {w['node']}: {what}" + (f" [{w['detail']}]" if w.get("detail") else ""))
+    return "\n".join(lines)
+
+
 def resolve(root, name):
     """A node name: an id in TREE, file.json#id, or file.json for that file's root."""
     p, cid = C.locate(root, name if "#" in name or not name.endswith(".json") else name + "#")
@@ -806,7 +867,7 @@ def op_drop(root, node, task):
     def change(tree, claims, cid):
         tasks = pick_task(claims, cid, task)
         if tasks[task - 1]["state"] != "draft":
-            raise EditError(f"task {task} on {cid} is filed as {tasks[task - 1]['ticket']}; close it in Linear instead")
+            raise EditError(f"task {task} on {cid} is {tasks[task - 1].get('ticket') or 'approved'}, not a draft; cancel it instead")
         tasks.pop(task - 1)
         if not tasks:
             claims[cid].pop("tasks")
@@ -815,7 +876,7 @@ def op_drop(root, node, task):
 
 
 def op_track(root, node, task, state, ticket=None):
-    """Record a task's ticket and its state in the tracker. Filing it is a person's act, done outside this tool."""
+    """Record a task's state, and its ticket when a tracker holds it. Approving a draft is a person's act."""
     def change(tree, claims, cid):
         t = pick_task(claims, cid, task)[task - 1]
         if ticket:
@@ -825,7 +886,45 @@ def op_track(root, node, task, state, ticket=None):
     return edit(root, node, change)
 
 
-EDITS = {"people": op_people, "own": op_own, "own-blame": op_own_blame, "link": op_link, "unlink": op_unlink, "task": op_task, "drop": op_drop, "track": op_track, "bug": op_bug, "fix": op_fix, "verify": op_verify, "review": op_review, "status": op_status, "add": op_add}
+def op_take(root, node, task, by):
+    """Claim an approved task so no other agent starts it. Without a ticket it also becomes started; a ticket's state is its tracker's."""
+    def change(tree, claims, cid):
+        t = pick_task(claims, cid, task)[task - 1]
+        if t["state"] != "filed":
+            raise EditError(f"task {task} on {cid} is {t['state']}; only an approved task can be taken")
+        if "worker" in t:
+            raise EditError(f"task {task} on {cid} is already taken by {t['worker']['by']}")
+        t["worker"] = {"by": by, "date": today()}
+        if not t.get("ticket"):
+            t["state"] = "started"
+        return f"{by} took task {task} on {cid}."
+    return edit(root, node, change)
+
+
+def op_decide(root, node, title, option, by):
+    """Record a person's answer to an open decision in node's file. Agreeing to a definition stamps it and closes the decision."""
+    def change(tree, claims, cid):
+        open_ = tree.get("decisions", [])
+        d = next((d for d in open_ if d["title"] == title and "answer" not in d), None)
+        if not d:
+            raise EditError(f"no open decision '{title}' in that file")
+        labels = [o["label"] for o in d["options"]]
+        if option not in labels:
+            raise EditError(f"'{option}' is not an option; choose one of {labels}")
+        branches = [c for c in d["claims"] if "children" in claims.get(c, {})]
+        if d.get("band") == "Definition" and option == labels[0] and branches:
+            for c in branches:
+                claims[c]["reviewed"] = {"by": by, "date": today(), "digest": C.digest(claims, c)}
+            open_.remove(d)
+            if not open_:
+                tree.pop("decisions")
+            return f"Definition of {', '.join(branches)} agreed by {by}."
+        d["answer"] = {"option": option, "by": by, "date": today()}
+        return f"Answered: {option}."
+    return edit(root, node, change)
+
+
+EDITS = {"take": op_take, "decide": op_decide, "people": op_people, "own": op_own, "own-blame": op_own_blame, "link": op_link, "unlink": op_unlink, "task": op_task, "drop": op_drop, "track": op_track, "bug": op_bug, "fix": op_fix, "verify": op_verify, "review": op_review, "status": op_status, "add": op_add}
 
 
 def version(root):
@@ -1115,9 +1214,9 @@ def self_test():
             assert "not a GitHub login" in str(e)
         op_track(root, g, 1, "filed", "PE-1")
         for call, why in (
-            (lambda: op_drop(root, g, 1), "filed as PE-1"),
+            (lambda: op_drop(root, g, 1), "is PE-1, not a draft"),
             (lambda: op_drop(root, g, 5), "no task 5"),
-            (lambda: op_track(root, g, 1, "draft"), "ticket exactly when"),
+            (lambda: op_track(root, g, 1, "draft"), "so it cannot have a ticket"),
             (lambda: op_task(root, "f", "x", "y", "k"), "is a ref"),
         ):
             try:
@@ -1130,6 +1229,44 @@ def self_test():
         assert "drafts" not in data["queue"] and list(data["queue"])[:2] == ["landed", "gaps"], data["queue"]
         assert find(data["tree"], "0.0.4")["tasks"][0] == {"title": "Fix G", "doneWhen": "a unit test asserts G", "by": "keeper",
                                                             "date": today(), "state": "done", "ticket": "PE-1"}
+        # Without a tracker: a person approves a draft and moves it by hand, no ticket needed.
+        op_task(root, g, "Local", "x", "keeper")
+        op_track(root, g, 3, "filed")
+        op_track(root, g, 3, "done")
+        assert "Local is done" in build(root)[1]["queue"]["landed"][1]["detail"]
+        # Decisions: an answer is recorded for the keeper to apply; agreeing to a definition stamps it and closes the question.
+        ff = d / "areas" / "features.json"
+        t = json.loads(ff.read_text())
+        dia = {"nodes": [{"id": "n", "label": "N", "col": 0, "row": 0, "claims": ["g"]}]}
+        t["decisions"] = [{"title": "Q", "claims": ["g"], "options": [{"label": "Fix"}, {"label": "Leave"}], "diagram": dia},
+                          {"title": "Cover?", "band": "Definition", "claims": ["f"], "options": [{"label": "They cover it"}, {"label": "Revise"}], "diagram": dia}]
+        write(ff, t)
+        _, data = build(root)
+        assert [(x["node"], x["claims"]) for x in data["decisions"]] == [("areas/features.json#f", [g]), ("areas/features.json#f", ["areas/features.json#f"])], data["decisions"]
+        assert op_decide(root, g, "Q", "Leave", "t") == "Answered: Leave."
+        assert op_decide(root, g, "Cover?", "They cover it", "t") == "Definition of f agreed by t."
+        _, data = build(root)
+        assert [x.get("answer", {}).get("option") for x in data["decisions"]] == ["Leave"], data["decisions"]
+        assert find(data["tree"], "0.0")["review"] == "reviewed"
+        # Work for agents: the answered decision for a keeper, the approved task for a builder, and a task is taken once.
+        op_task(root, "areas/features.json#a", "Test A", "a unit test asserts A", "keeper")
+        op_track(root, "areas/features.json#a", 1, "filed")
+        assert [(w["kind"], w.get("answer")) for w in work(data, "keeper")][:2] == [("answer", "Leave"), ("landed", None)], work(data, "keeper")
+        built = work(build(root)[1], "builder")
+        assert [(w["node"], w["task"], w["title"]) for w in built] == [("areas/features.json#a", 1, "Test A")], built
+        assert "Test A. Done when: a unit test asserts A" in work_text(built)
+        assert op_take(root, "areas/features.json#a", 1, "bot") == "bot took task 1 on a."
+        assert find(build(root)[1]["tree"], "0.0.0")["tasks"][0]["state"] == "started" and not work(build(root)[1], "builder")
+        try:
+            op_take(root, "areas/features.json#a", 1, "bot2")
+            raise AssertionError("expected an error")
+        except EditError as e:
+            assert "only an approved task" in str(e)
+        try:
+            op_decide(root, g, "Q", "Fix", "t")
+            raise AssertionError("expected no open decision")
+        except EditError as e:
+            assert "no open decision" in str(e)
     files = {"src/a.ts": 1, "src/b.ts": 1}
     assert tested_file("src/a.test.ts", files) == "src/a.ts"
     assert tested_file("src/__tests__/b.integration.test.ts", files) == "src/b.ts"
@@ -1173,6 +1310,9 @@ def main():
     command("own-blame", (("--repos",), {"type": pathlib.Path, "required": True}), by)
     command("people", (("--active",), {"required": True, "help": "comma-separated emails of active Linear users"}))
     command("blame", repos, (("--node",), {}))
+    command("work", (("--role",), {"choices": ["keeper", "builder"]}), (("--json",), {"action": "store_true"}), include, repos)
+    command("take", node, task, by)
+    command("decide", node, (("--title",), {"required": True}), (("--option",), {"required": True}), by)
     command("drop", node, task)
     command("track", node, task, (("--state",), {"choices": C.TASK_STATES[1:], "required": True}), (("--ticket",), {}))
     args = parser.parse_args()
@@ -1206,6 +1346,9 @@ def main():
     problems, data = build(args.tree, counted, checkouts)
     if problems:
         sys.exit("\n".join(problems))
+    if args.cmd == "work":
+        items = work(data, args.role)
+        return print(json.dumps(items, indent=2, ensure_ascii=False) if args.json else work_text(items))
     if args.cmd == "json":
         return print(json.dumps(data, indent=2, ensure_ascii=False))
     stack = [data["tree"]]

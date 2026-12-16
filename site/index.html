@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claims: check what your product promises against its code</title>
-<meta name="description" content="Agent skills and a desktop app that turn what a product promises into a tree of claims, each graded against the code and tests that prove it.">
+<meta name="description" content="Turn what your product promises into a tree of claims, each graded against the code and tests that prove it. You sign off in one inbox, and agents pick up the rest.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,15 +16,35 @@
   <a href="https://github.com/0xdiid/claims">GitHub</a>
 </nav>
 <main>
-  <h1>Prove what your product promises.</h1>
-  <p class="lede">Claims turns what you tell users, in the README, the docs, the pricing page, into a tree of sentences, and grades each one against the code and tests that make it true. Gaps show up red. The rest show how strongly they are checked.</p>
-  <div class="cta">
-    <a class="btn primary" href="demo/">Explore a real tree</a>
-    <a class="btn" href="docs.html#install">Install the plugin</a>
+  <div class="hero">
+    <div>
+      <h1>Prove what your product promises.</h1>
+      <p class="lede">Your README, docs, and pricing page make promises. Claims turns each one into a sentence, breaks it into parts, and grades every part against the code and tests that make it true.</p>
+      <div class="cta">
+        <a class="btn primary" href="demo/">Explore a real tree</a>
+        <a class="btn" href="docs.html#start">Get started</a>
+      </div>
+    </div>
+    <figure class="tree" aria-label="An example claim with three parts">
+      <div class="node" style="--c: var(--gap)"><small>Claim</small>Teams can export all of their data</div>
+      <div class="kids">
+        <div class="node" style="--c: var(--unit)"><small>Unit tested</small>Every table can be downloaded as CSV<code>csv.test.ts:42</code></div>
+        <div class="node" style="--c: var(--agent)"><small>Agent-verified</small>Exports include archived rows<code>read once, no test</code></div>
+        <div class="node" style="--c: var(--gap)"><small>Gap</small>Exports finish for tables of any size<code>times out past 100,000 rows</code></div>
+      </div>
+      <figcaption>A claim is only as strong as its weakest part, so this one is red until the last part holds.</figcaption>
+    </figure>
   </div>
 
-  <h2>A claim is true when it is proven</h2>
-  <p class="muted">Each claim breaks into parts until every part is one behavior on one surface. Each part is graded by the check that enforces it, and a branch is only as strong as its weakest part.</p>
+  <h2>Shipping got fast. Knowing what is true did not.</h2>
+  <div class="grid">
+    <div class="card"><h3>Copy drifts from code</h3><p>The docs say one thing, the app does another, and nobody finds out until a customer does.</p></div>
+    <div class="card"><h3>"It works" has no receipt</h3><p>An agent says the feature is done. Was that a test that runs on every commit, or one read of one file?</p></div>
+    <div class="card"><h3>Review does not scale</h3><p>More code lands than anyone can read. What a person can still do is agree on what must be true, and see what proves it.</p></div>
+  </div>
+
+  <h2>Every claim says how it is known</h2>
+  <p class="muted">Each claim breaks into parts until every part is one behavior on one surface. Each part is graded by the check that enforces it, with a link to the line, pinned to a commit.</p>
   <div class="ladder">
     <div style="--c: var(--gap)"><b>Gap</b>The code does not do it, or a person filed a bug.</div>
     <div style="--c: var(--agent)"><b>Agent-verified</b>An agent read the code once. Nothing re-checks it.</div>
@@ -33,36 +53,46 @@
     <div style="--c: var(--unit)"><b>Unit / formal</b>A test, lint rule, type, or proof enforces it.</div>
   </div>
 
+  <h2>You sign off. Agents do the rest.</h2>
+  <p class="muted">The tree keeps two queues, and nothing sits in both. Your answer in one becomes work in the other.</p>
+  <div class="split">
+    <div class="card"><h3>Your Inbox</h3><p>One list of what waits on a person. Each item is one click, not a conversation.</p>
+      <ul><li>Decisions, with the facts and the options</li><li>Definitions: do these parts cover the claim?</li><li>Draft tasks to approve, each with the test that will prove it</li></ul></div>
+    <div class="card"><h3>The agents' work queue</h3><p>What needs no person. Any agent asks the tree for work and gets something it can act on.</p>
+      <ul><li>A builder takes an approved task, writes the failing check, then the fix</li><li>A keeper applies your answers and grades again what moved</li><li>A question nobody can settle goes back to your Inbox</li></ul></div>
+  </div>
+  <div class="loop">
+    <span>Keeper grades the tree</span><i>&rarr;</i>
+    <span>drafts a task per gap</span><i>&rarr;</i>
+    <span>you approve it</span><i>&rarr;</i>
+    <span>an agent takes it and proves it</span><i>&rarr;</i>
+    <span>the PR merges</span><i>&rarr;</i>
+    <span>keeper grades it again</span>
+  </div>
+  <p class="muted">The keeper never writes code, and a builder never edits the tree. Merging the pull request is still yours.</p>
+
   <h2>What you get</h2>
   <div class="grid">
     <div class="card"><h3>Claim trees</h3><p>Break any claim into reviewed parts, grade each against the code with a pinned evidence link, and read it as a page with one slide per decision.</p></div>
     <div class="card"><h3>Audits</h3><p>Collect every promise the site, docs, and app make, grade them, and rank what is false or mislabeled.</p></div>
-    <div class="card"><h3>A keeper for one global tree</h3><p>One tree from the mission down to every claim, graded with a report card, with a work queue of gaps, stale evidence, and unreviewed definitions.</p></div>
+    <div class="card"><h3>One tree from the mission down</h3><p>Every claim under one root, graded with a report card, in an explorer that also maps which code no claim covers.</p></div>
     <div class="card"><h3>Plans that end in tests</h3><p>Turn a feature request into a launch claim and one task per gap, each with a "done when" that names the test that would prove it.</p></div>
-    <div class="card"><h3>Tickets closed by proof</h3><p>An agent picks up a ticket, writes the failing check first, makes it pass, and opens a PR with a claim deck for review.</p></div>
+    <div class="card"><h3>Review decks</h3><p>Build a page for any pull request with one slide per claim the change makes: its grade, the code, the test, and a diagram.</p></div>
     <div class="card"><h3>Competitor matchups</h3><p>Grade a competitor's claims against their code, then grade the same claims against yours.</p></div>
   </div>
 
-  <h2>The loop</h2>
-  <p class="muted">The keeper plans and never writes code. Other agents do the work from tickets, and the ticket is the only handoff.</p>
-  <div class="loop">
-    <span>Keeper grades the tree</span><i>&rarr;</i>
-    <span>drafts a task per gap</span><i>&rarr;</i>
-    <span>a person files it</span><i>&rarr;</i>
-    <span>close-claim writes the test and the fix</span><i>&rarr;</i>
-    <span>PR merges</span><i>&rarr;</i>
-    <span>keeper grades it again</span>
-  </div>
-
-  <h2>Two ways to run it</h2>
+  <h2>Three ways to run it</h2>
   <div class="grid">
-    <div class="card"><h3>The Claude Code plugin</h3><p>Every skill runs in your agent, on your subscription. The keeper files the drafts you name through a Linear connector. Works with Cursor and Codex through <code>npx skills</code>.</p></div>
-    <div class="card"><h3>The keeper desktop app</h3><p>The explorer with a keeper agent beside it, read-only access to code, and one-click filing to Linear, with each ticket's state synced back into the tree.</p></div>
+    <div class="card"><h3>The Claude Code plugin</h3><p>Every skill runs in your agent, on your subscription. Works with Cursor and Codex through <code>npx skills</code>.</p></div>
+    <div class="card"><h3>The keeper desktop app</h3><p>The explorer and Inbox with a keeper agent beside it. It reads code, edits only the tree, and can run by itself on a timer. Linear sync is optional.</p></div>
+    <div class="card"><h3>Your own harness</h3><p>The tree is JSON in git and two Python scripts. A cron job or CI workflow asks for work with one command and starts whatever agent you use. <a href="docs.html#harness">Build your own</a>.</p></div>
   </div>
 
   <h2>See it on real code</h2>
   <p class="muted">The demo grades Requests, Express, and Cobra against their READMEs, each pinned to a release tag, and grades Paradigm's Centaur component by component: Slack, the session API, sandboxes, harnesses, tools, workflows, and credentials. Every leaf links to the line that proves it, or says why nothing does.</p>
-  <div class="cta"><a class="btn primary" href="demo/">Open the demo</a></div>
+  <div class="cta"><a class="btn primary" href="demo/">Open the demo</a><a class="btn" href="docs.html">Read the docs</a></div>
+  <pre><code>/plugin install claims --marketplace 0xdiid/claims
+/claims:audit-claims</code></pre>
 </main>
 <footer>MIT licensed. <a href="https://github.com/0xdiid/claims">0xdiid/claims</a></footer>
 </body>

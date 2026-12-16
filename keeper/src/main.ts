@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { CONFIG_DIR, loadConfig, PROVIDERS, writeSettings, type Config, type Provider, type Settings } from './config.js'
-import { citedRepos, Keeper } from './keeper.js'
+import { citedRepos, Keeper, keeperWork, TICK } from './keeper.js'
 import { Linear } from './linear.js'
 import { readSecrets, writeSecrets } from './secrets.js'
 import { fileDraft, syncPeople, syncTickets } from './sync.js'
@@ -104,6 +104,7 @@ async function start() {
     hasNotionKey: Boolean(cfg.notionKey),
     managed: cfg.managed,
     extraRepos: cfg.extraRepos,
+    tickMinutes: cfg.tickMinutes,
     sync,
     overridden,
     checkouts: await checkouts(cfg.repos),
@@ -137,6 +138,7 @@ async function start() {
     const fields = ['tree', 'repos', 'provider', 'model', 'linearTeam', 'openrouterKey', 'linearKey', 'notionKey'] as const
     const patch: SettingsPatch = Object.fromEntries(fields.filter((f) => typeof raw?.[f] === 'string').map((f) => [f, (raw[f] as string).trim()]))
     if (Array.isArray(raw?.extraRepos)) patch.extraRepos = repoList(raw.extraRepos)
+    if (raw?.tickMinutes !== undefined) patch.tickMinutes = Math.max(0, Math.round(Number(raw.tickMinutes)) || 0)
     const { openrouterKey, linearKey, notionKey, ...rest } = patch
     // A bad path here would stop the next launch before any window opens, so check it first.
     if (rest.tree && !(existsSync(rest.tree) && statSync(rest.tree).isFile())) throw new Error(`${rest.tree} is not a file`)
@@ -171,6 +173,20 @@ async function start() {
   const syncLinear = () => keeper.linear.ready && Promise.all([syncTickets(cfg.tree, origin, keeper.linear), syncPeople(cfg.tree, keeper.linear)]).catch((e) => console.error('Linear sync:', e.message))
   void syncLinear()
   setInterval(syncLinear, SYNC_MS)
+
+  // The tick: the keeper runs by itself when the tree has work for it that the last tick did not already see.
+  let tickedAt = Date.now()
+  let left = ''
+  const tick = async () => {
+    if (!cfg.tickMinutes || cfg.example || keeper.busy || sync.running || Date.now() - tickedAt < cfg.tickMinutes * 60_000) return
+    tickedAt = Date.now()
+    await syncRepos()
+    const work = await keeperWork(cfg)
+    if (!work.startsWith('[') || work === '[]' || work === left || keeper.busy) return
+    await keeper.send(TICK)
+    left = await keeperWork(cfg)
+  }
+  setInterval(() => void tick().catch((e) => console.error('Tick:', e.message)), SYNC_MS)
 
   await win.loadURL(origin + '/')
   void syncRepos()

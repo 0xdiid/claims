@@ -40,7 +40,7 @@ describe('createTree', () => {
 
 describe('keeper tools', () => {
   it('has no tool that files a ticket, writes code, or runs a shell', () => {
-    expect(Object.keys(tools).sort()).toEqual(['add_part', 'attach_ticket', 'blame', 'card', 'check', 'draft_task', 'drop_task', 'fetch', 'git', 'linear_issue', 'linear_search', 'link_context', 'notion_page', 'notion_search', 'owners_from_blame', 'set_owner', 'set_status'])
+    expect(Object.keys(tools).sort()).toEqual(['add_part', 'attach_ticket', 'blame', 'card', 'check', 'draft_task', 'drop_task', 'fetch', 'git', 'linear_issue', 'linear_search', 'link_context', 'notion_page', 'notion_search', 'owners_from_blame', 'set_owner', 'set_status', 'work'])
   })
 
   it('grades and checks the tree', async () => {
@@ -57,6 +57,7 @@ describe('keeper tools', () => {
     expect(root.claims[root.root].tasks[0]).toMatchObject({ by: 'keeper', state: 'draft' })
     expect((await call('drop_task', { node, task: 1 })).error).toBe(false)
     expect((await call('drop_task', { node, task: 1 })).text).toMatch(/no task 1/)
+    expect((await call('work', {})).error).toBe(false)
   })
 
   it('runs read-only git in a checkout under the workspace', async () => {
